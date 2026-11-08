@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <AssemblyName>DesktopPossible.Monitoring</AssemblyName>
+    <RootNamespace>Desktop_Frames</RootNamespace>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <Version Condition="'$(Version)' == ''">0.0.1-dev</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DesktopPossible/DesktopPossible.csproj" Private="false" />
+    <None Include="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../HARDWARE-MONITORING-NOTICES.txt" Link="HARDWARE-MONITORING-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.0.5" />
+  </ItemGroup>
+  <Target Name="StageMonitoringPlugin" AfterTargets="Build" Condition="'$(StagePlugin)' != 'false'">
+    <PropertyGroup>
+      <HostPluginDirectory>$(MSBuildThisFileDirectory)..\..\.build\DesktopPossible\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\Plugins\Monitoring\</HostPluginDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <PluginPayload Include="$(TargetDir)**\*" Exclude="$(TargetDir)**\*.pdb;$(TargetDir)DesktopPossible.exe;$(TargetDir)DesktopPossible.dll;$(TargetDir)DesktopPossible.deps.json;$(TargetDir)DesktopPossible.runtimeconfig.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PluginPayload)" DestinationFiles="@(PluginPayload->'$(HostPluginDirectory)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

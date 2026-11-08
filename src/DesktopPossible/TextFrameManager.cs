@@ -212,9 +212,19 @@ namespace Desktop_Frames
             var content = host.Children[0];
             content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             var desired = content.DesiredSize;
-            double pad = host.Margin.Left + host.Margin.Right + 2; // outline allowance
+            var border = win.Content as Border;
+            var thickness = border?.BorderThickness ?? new Thickness(0);
+            double pad = host.Margin.Left + host.Margin.Right + thickness.Left + thickness.Right;
             double width = Math.Max(40, Math.Ceiling(desired.Width + pad));
-            double height = Math.Max(20, Math.Ceiling(desired.Height + host.Margin.Top + host.Margin.Bottom + 2));
+            var mode = FrameTitleBar.GetMode((object)frame);
+            if (mode != FrameTitleBarMode.Hide) width = Math.Max(180, width);
+            double headerHeight = 0;
+            if (mode == FrameTitleBarMode.Show && border?.Child is DockPanel dock)
+            {
+                var title = dock.Children.OfType<Grid>().FirstOrDefault(g => DockPanel.GetDock(g) == Dock.Top);
+                if (title != null) { title.Measure(new Size(width, double.PositiveInfinity)); headerHeight = title.DesiredSize.Height; }
+            }
+            double height = Math.Max(20, Math.Ceiling(desired.Height + host.Margin.Top + host.Margin.Bottom + thickness.Top + thickness.Bottom + headerHeight));
 
             if (Math.Abs(win.Width - width) < 0.5 && Math.Abs(win.Height - height) < 0.5) return;
 
@@ -317,8 +327,8 @@ namespace Desktop_Frames
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
         /// <summary>
-        /// Edit Mode on: normal chrome (title bar, border, background) and a solid window so it
-        /// can be dragged/resized/right-clicked. Off: chrome hidden, transparent, click-through.
+        /// Edit mode enables surface dragging and a faint background. Title mode and border
+        /// styling are always honored; hidden text stays click-through outside edit mode.
         /// </summary>
         public static void ApplyEditMode(NonActivatingWindow win, dynamic frame, bool editMode)
         {
@@ -328,25 +338,28 @@ namespace Desktop_Frames
             {
                 string id = win.Tag?.ToString() ?? "";
                 var border = win.Content as Border;
-                var dock = border?.Child as DockPanel;
-                var titleGrid = dock?.Children.OfType<Grid>().FirstOrDefault(g => DockPanel.GetDock(g) == Dock.Top);
 
-                // Never a title bar or a real border. Edit Mode shows a faint outline so the
-                // frame can be found, dragged (by its surface) and resized (grip).
+                var mode = FrameTitleBar.GetMode((object)frame);
+                // The configured border is independent of both title mode and edit mode.
                 if (border != null)
                 {
-                    border.Background = editMode ? new SolidColorBrush(Color.FromArgb(28, 255, 255, 255)) : Brushes.Transparent;
-                    border.BorderBrush = editMode ? new SolidColorBrush(Color.FromArgb(140, 255, 255, 255)) : Brushes.Transparent;
-                    border.BorderThickness = new Thickness(editMode ? 1 : 0);
+                    border.Background = editMode ? new SolidColorBrush(Color.FromArgb(28, 255, 255, 255))
+                        : mode == FrameTitleBarMode.ShowOnHover ? new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) : Brushes.Transparent;
+                    int.TryParse(frame.FrameBorderThickness?.ToString(), out int thickness);
+                    string color = frame.FrameBorderColor?.ToString() ?? "Default";
+                    border.BorderBrush = color == "Default" || string.IsNullOrEmpty(color) ? Brushes.Gray : new SolidColorBrush(Utility.GetColorFromName(color));
+                    border.BorderThickness = new Thickness(Math.Clamp(thickness, 0, 5));
                 }
-                if (titleGrid != null) titleGrid.Visibility = Visibility.Collapsed;
+                FrameTitleBar.SetMode(win, mode);
                 win.ResizeMode = ResizeMode.NoResize; // sized to the text, never by hand
 
                 var hwnd = new WindowInteropHelper(win).Handle;
                 if (hwnd != IntPtr.Zero)
                 {
                     int ex = GetWindowLong(hwnd, GWL_EXSTYLE);
-                    ex = editMode ? ex & ~WS_EX_TRANSPARENT : ex | WS_EX_TRANSPARENT | WS_EX_LAYERED;
+                    // Show/hover need pointer events; the default hidden text frame remains
+                    // click-through outside edit mode, as before.
+                    ex = editMode || mode != FrameTitleBarMode.Hide ? ex & ~WS_EX_TRANSPARENT : ex | WS_EX_TRANSPARENT | WS_EX_LAYERED;
                     SetWindowLong(hwnd, GWL_EXSTYLE, ex);
                 }
             }
@@ -380,7 +393,7 @@ namespace Desktop_Frames
             d[KeyDrawMode] = "Shadow";
             d[KeyRefresh] = "60";
             d[KeyOpacity] = "100";
-            // Text frames are wallpaper text: no border, no tint — even in the Customize dialog.
+            // Wallpaper-style defaults; users may opt into a title bar and border in Customize.
             d["FrameBorderThickness"] = 0;
             d["CustomColor"] = "Transparent";
 

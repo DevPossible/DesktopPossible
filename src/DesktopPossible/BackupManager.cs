@@ -534,7 +534,7 @@ namespace Desktop_Frames
 
         #region Helper Methods
 
-        public static void CopyDirectory(string sourceDir, string destDir)
+        public static void CopyDirectory(string sourceDir, string destDir, bool restoreMonitoringSettings = false)
         {
             try
             {
@@ -546,6 +546,12 @@ namespace Desktop_Frames
                 foreach (FileInfo file in dir.GetFiles())
                 {
                     string targetFilePath = Path.Combine(destDir, file.Name);
+                    if (restoreMonitoringSettings && file.Name.Equals("HardwareMonitoring.credential", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (restoreMonitoringSettings && file.Name.Equals("HardwareMonitoring.json", StringComparison.OrdinalIgnoreCase))
+                    {
+                        AtomicFile.WriteAllText(targetFilePath, FeatureDataPolicy.PrepareMonitoringRestore(File.ReadAllText(file.FullName)));
+                        continue;
+                    }
                     // FIX: Allow overwrite to prevent crashes on rapid consecutive backups
                     file.CopyTo(targetFilePath, true);
                 }
@@ -761,6 +767,8 @@ namespace Desktop_Frames
                 var segments = rel.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 if (segments.Any(s => BackupExcludedFolders.Contains(s, StringComparer.OrdinalIgnoreCase))) continue;
                 if (rel.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) continue;
+                if (rel.Equals("HardwareMonitoring.credential", StringComparison.OrdinalIgnoreCase) ||
+                    rel.Equals("HardwareMonitoring.credential.tmp", StringComparison.OrdinalIgnoreCase)) continue;
 
                 try
                 {
@@ -851,7 +859,7 @@ namespace Desktop_Frames
             Application.Current?.Dispatcher.Invoke(() => Mouse.OverrideCursor = Cursors.Wait);
             try
             {
-                CopyDirectory(Path.Combine(extractedDir, "Data"), AppPaths.DataRoot);
+                CopyDirectory(Path.Combine(extractedDir, "Data"), AppPaths.DataRoot, restoreMonitoringSettings: true);
 
                 string storeDir = Path.Combine(extractedDir, "Store");
                 if (Directory.Exists(storeDir))

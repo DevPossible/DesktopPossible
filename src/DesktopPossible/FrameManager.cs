@@ -424,7 +424,7 @@ namespace Desktop_Frames
         /// Reuses the shared 1s TargetChecker instead of leaking a new live poller per call
         /// (tab toggles, partial reloads, and new frames previously each spun up their own).
         /// </summary>
-        private static TargetChecker GetOrCreateTargetChecker()
+        internal static TargetChecker GetOrCreateTargetChecker()
         {
             if (_currentTargetChecker == null) _currentTargetChecker = new TargetChecker(1000);
             return _currentTargetChecker;
@@ -1351,6 +1351,8 @@ namespace Desktop_Frames
                 CreateTextFrame(mousePosition.X, mousePosition.Y);
             };
             menu.Items.Add(newTextFrameItem);
+
+            PluginManager.AddFrameMenuItems(menu.Items);
 
             menu.Items.Add(new Separator());
 
@@ -5135,8 +5137,32 @@ namespace Desktop_Frames
 
             // Rename (same inline title edit as Ctrl+click the title bar).
             MenuItem miRenameFrame = new MenuItem { Header = "Rename Frame" };
-            miRenameFrame.Click += (s, e) => StartRename?.Invoke();
+            miRenameFrame.Click += (s, e) =>
+            {
+                // Text frames hide the title bar even in edit mode, so inline renaming is invisible.
+                if (TextFramemanager.IsTextFrame(LiveMenuFrame()))
+                    new CustomizeFrameFormManager(LiveMenuFrame()).ShowDialog();
+                else StartRename?.Invoke();
+            };
             CnMnFramemanager.Items.Add(miRenameFrame);
+            var titleModeMenu = new MenuItem { Header = "Title bar mode" };
+            foreach (FrameTitleBarMode titleMode in Enum.GetValues<FrameTitleBarMode>())
+            {
+                var choice = new MenuItem { Header = FrameTitleBar.Label(titleMode), IsCheckable = true, Tag = titleMode };
+                choice.Click += (_, _) =>
+                {
+                    dynamic live = LiveMenuFrame();
+                    UpdateFrameProperty(live, FrameTitleBar.Property, titleMode.ToString(), "Title bar mode updated");
+                    FrameTitleBar.Refresh(live.Id?.ToString());
+                };
+                titleModeMenu.Items.Add(choice);
+            }
+            CnMnFramemanager.Opened += (_, _) =>
+            {
+                var current = FrameTitleBar.GetMode((object)LiveMenuFrame());
+                foreach (MenuItem item in titleModeMenu.Items) item.IsChecked = (FrameTitleBarMode)item.Tag == current;
+            };
+            CnMnFramemanager.Items.Add(titleModeMenu);
             CnMnFramemanager.Items.Add(new Separator());
 
             // --- Content lock (prevents changes): Data/Portal = no drops,
@@ -5262,7 +5288,8 @@ namespace Desktop_Frames
                 UseLayoutRounding = true,
                 Content = cborder,
                 // Resizable only when the global Frame Edit Mode is on AND the frame isn't individually locked.
-                ResizeMode = (frame.IsLocked?.ToString().ToLower() == "true" || !SettingsManager.FrameEditMode) ? ResizeMode.NoResize : ResizeMode.CanResizeWithGrip,
+                ResizeMode = FrameResizePolicy.Resolve(SettingsManager.FrameEditMode, frame.IsLocked?.ToString().ToLower() == "true",
+                    frame.ItemsType?.ToString(), cborder.BorderThickness),
                 Topmost = frame.AlwaysOnTop?.ToString().ToLower() == "true", // --- NEW: Apply Always On Top ---
                 // ResizeMode = ResizeMode.CanResizeWithGrip,
                 Width = (double)frame.Width,
@@ -5551,6 +5578,13 @@ namespace Desktop_Frames
                 }
             };
             CnMnFramemanager.Items.Add(miCustomize);
+            if (PluginManager.IsFeatureFrame((object)frame))
+            {
+                var configureMonitors = new MenuItem { Header = "Configure monitors..." };
+                configureMonitors.Header = PluginManager.FrameEditLabel((object)frame);
+                configureMonitors.Click += (s, e) => PluginManager.EditFrame((object)frame);
+                CnMnFramemanager.Items.Add(configureMonitors);
+            }
             // CnMnFramemanager.Items.Add(new Separator());
             // CnMnFramemanager.Items.Add(new Separator());
             // CnMnFramemanager.Items.Add(miXT);
@@ -6076,7 +6110,7 @@ namespace Desktop_Frames
             {
                 // A. Update Paste Visibility
                 bool hasCopiedItem = CopyPasteManager.HasCopiedItem();
-                miPasteItem.Visibility = hasCopiedItem ? Visibility.Visible : Visibility.Collapsed;
+                miPasteItem.Visibility = hasCopiedItem && !PluginManager.IsFeatureFrame((object)frame) ? Visibility.Visible : Visibility.Collapsed;
 
                 // B. Update Clear Dead Shortcuts Visibility
                 if (miClearDeadShortcuts != null)
@@ -6575,6 +6609,7 @@ namespace Desktop_Frames
                 // Save
                 FrameDataManager.SaveFrameData();
                 win.EndKeyboardInteractiveEdit();
+                FrameTitleBar.SetMode(win, FrameTitleBar.GetMode((object)(liveFrame ?? frame)));
                 LogManager.Log(LogManager.LogLevel.Debug, LogManager.LogCategory.UI, $"Rename committed: {finalTitle}");
             };
 
@@ -6583,6 +6618,7 @@ namespace Desktop_Frames
             {
                 try
                 {
+                    FrameTitleBar.SetMode(win, FrameTitleBarMode.Show);
                     titletb.Text = frame.Title?.ToString() ?? "";
                     titlelabel.Visibility = Visibility.Collapsed;
                     titletb.Visibility = Visibility.Visible;
@@ -6609,6 +6645,7 @@ namespace Desktop_Frames
                     titletb.Visibility = Visibility.Collapsed;
                     titlelabel.Visibility = Visibility.Visible;
                     win.EndKeyboardInteractiveEdit();
+                    FrameTitleBar.SetMode(win, FrameTitleBar.GetMode((object)LiveMenuFrame()));
                     e.Handled = true;
                 }
             };
@@ -6798,6 +6835,7 @@ namespace Desktop_Frames
             // Add the titleGrid to the DockPanel
             DockPanel.SetDock(titleGrid, Dock.Top);
             dp.Children.Add(titleGrid);
+            FrameTitleBar.Attach(win, titleGrid, FrameTitleBar.GetMode((object)frame));
             if (filterBar != null)
             {
                 DockPanel.SetDock(filterBar, Dock.Top);
@@ -7260,6 +7298,12 @@ namespace Desktop_Frames
                 }
 
                 // 1b. Text frames - templated text painted over the wallpaper (bginfo-style).
+                if (PluginManager.IsFeatureFrame((object)frame))
+                {
+                    dp.Children.Remove(wpcontscr);
+                    PluginManager.CreateFrameContent((object)frame, dp);
+                    return;
+                }
                 if (TextFramemanager.IsTextFrame(frame))
                 {
                     dp.Children.Remove(wpcontscr);
@@ -7535,7 +7579,7 @@ namespace Desktop_Frames
                 }
 
                 // Text frames hold no items.
-                if (TextFramemanager.IsTextFrame(frame)) { e.Effects = DragDropEffects.None; return; }
+                if (TextFramemanager.IsTextFrame(frame) || PluginManager.IsFeatureFrame((object)frame)) { e.Effects = DragDropEffects.None; return; }
 
                 // Content-locked Data/Portal frames reject drops (Portal drops copy files into the
                 // folder, Data drops add shortcuts — both are "changes").
@@ -9082,7 +9126,8 @@ namespace Desktop_Frames
                 }
 
                 // Update ResizeMode (global Frame Edit Mode off forces NoResize regardless of the per-frame lock)
-                win.ResizeMode = (isLocked || !SettingsManager.FrameEditMode) ? ResizeMode.NoResize : ResizeMode.CanResizeWithGrip;
+                win.ResizeMode = FrameResizePolicy.Resolve(SettingsManager.FrameEditMode, isLocked, actualFrame.ItemsType?.ToString(),
+                    (win.Content as Border)?.BorderThickness ?? new Thickness(0));
                 LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.FrameUpdate, $"Set ResizeMode to {win.ResizeMode} for frame '{actualFrame.Title}'");
             });
 
@@ -9126,7 +9171,8 @@ namespace Desktop_Frames
                                 ? null
                                 : FrameDataManager.FrameData.FirstOrDefault(x => x.Id?.ToString() == frameId);
                             bool isLocked = f?.IsLocked?.ToString().ToLower() == "true";
-                            win.ResizeMode = (isLocked || !SettingsManager.FrameEditMode) ? ResizeMode.NoResize : ResizeMode.CanResizeWithGrip;
+                            win.ResizeMode = FrameResizePolicy.Resolve(SettingsManager.FrameEditMode, isLocked, f?.ItemsType?.ToString(),
+                                (win.Content as Border)?.BorderThickness ?? new Thickness(0));
                             TextFramemanager.ApplyEditMode(win, f, SettingsManager.FrameEditMode);
                         }
                         catch { }

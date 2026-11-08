@@ -58,6 +58,9 @@
         <!-- Tells the app it is installed (data goes to %LocalAppData%), see AppPaths.cs. -->
         <File Source="$(RepoRoot)\installer\DesktopPossible.installed" />
       </Component>
+      <Files Include="$(PublishDir)\Plugins\**" Directory="INSTALLFOLDER" Subdirectory="Plugins">
+        <Exclude Files="**\*.pdb" />
+      </Files>
     </ComponentGroup>
 
     <Feature Id="Main" Title="DesktopPossible" Level="1">

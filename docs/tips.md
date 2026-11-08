@@ -19,6 +19,10 @@ The `CTRL` key acts as a "modifier" that reveals advanced context menus and shor
 * **Run as different user:** right-click an icon and select "Run as different user..." (or "Always run as different user").
 * **Move frames:** frames are locked in place until you turn on **Edit Frames Mode** (tray menu or frame right-click menu). Turn it off again when your layout is done.
 
+## Thermal alerts without duplicate monitors
+
+Add a sensor once in **Options → Monitoring**, then put displays of that shared monitor in any number of frames or profiles. Hiding the display does not stop alerts. Use separate warning/critical rules, a safe recovery threshold, and a NoData rule to distinguish a hot sensor from an unavailable one. History keeps eight hours of detailed readings and another seven days of hourly summaries while the app runs. See the [monitoring guide](hardware-monitoring.md) for Pushbullet and process actions.
+
  ---
 
 ## Portal Frame Filters

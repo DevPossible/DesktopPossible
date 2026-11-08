@@ -32,6 +32,7 @@ namespace Desktop_Frames
         private ComboBox _cmbCustomLaunchEffect;
         private ComboBox _cmbframeBorderColor;
         private ComboBox _cmbTitleBarColor;
+        private ComboBox _cmbTitleBarMode;
         private NumericTextBox _nudframeBorderThickness;
         private CheckBox _chkOverrideTint;
         private Slider _sldTransparency;
@@ -52,10 +53,10 @@ namespace Desktop_Frames
         private CheckBox _chkDisableTextShadow;
         private CheckBox _chkGrayscaleIcons;
 
-        // --- Text frame mode: the dialog shows ONLY the text controls (template, font, style).
-        // Text frames have no chrome, title bar, icons, tint or launch effect, so every generic
-        // section is meaningless for them; the former TextFrameEditorDialog lives here now. ---
+        // Text frames share border/title controls, plus their template and text styling.
+        // Icon, tint, and launch-effect sections remain specific to other frame types.
         private bool _isTextFrame;
+        private TextBox _txtTextFrameName;
         private TextBox _txtTemplate;
         private ComboBox _cmbTextFont;
         private Slider _sldTextSize;
@@ -386,7 +387,12 @@ namespace Desktop_Frames
 
             if (_isTextFrame)
             {
-                // Text frames: only the text controls apply (no chrome/title/icons).
+                var borderGroup = new GroupBox { Header = "Frame border", Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(8) };
+                var borderFields = new StackPanel();
+                CreateDropdownField(borderFields, "Frame Border Color:", _validColors, out _cmbframeBorderColor);
+                CreateBorderThicknessField(borderFields);
+                borderGroup.Content = borderFields; contentStack.Children.Add(borderGroup);
+                CreateTitleSection(contentStack);
                 CreateTextSection(contentStack);
             }
             else
@@ -517,7 +523,7 @@ namespace Desktop_Frames
             CreateDropdownField(frameStack, "Custom Color:", _validColors, out _cmbCustomColor);
             CreateDropdownField(frameStack, "Custom Launch Effect:", _validEffects, out _cmbCustomLaunchEffect);
             CreateDropdownField(frameStack, "Frame Border Color:", _validColors, out _cmbframeBorderColor);
-            CreateNumericField(frameStack, "Frame Border Thickness:", 0, 5, out _nudframeBorderThickness);
+            CreateBorderThicknessField(frameStack);
             CreateTransparencyField(frameStack);
             bool isPortal = false;
             try { isPortal = _frame?.ItemsType?.ToString() == "Portal"; } catch { }
@@ -765,6 +771,11 @@ namespace Desktop_Frames
 
             StackPanel titleStack = new StackPanel { Orientation = Orientation.Vertical };
 
+            CreateDropdownField(titleStack, "Title bar mode:", new[] { "Show", "Show on hover", "Hide" }, out _cmbTitleBarMode);
+            _cmbTitleBarMode.Items.RemoveAt(0); // Mode is an explicit three-way choice, not a color override.
+            _cmbTitleBarMode.Name = "TitleBarMode";
+            titleStack.Children.Add(new TextBlock { Text = "Show on hover overlays the header. Hide keeps the border; set border thickness to 0 for a frameless look. Right-click the contents to change the mode.", TextWrapping = TextWrapping.Wrap, FontSize = 12, FontWeight = FontWeights.Normal, Margin = new Thickness(16, 4, 8, 8) });
+
             CreateDropdownField(titleStack, "Title Text Color:", _validColors, out _cmbTitleTextColor);
             CreateDropdownField(titleStack, "Title Bar Color:", _validColors, out _cmbTitleBarColor);
             CreateDropdownField(titleStack, "Title Text Size:", _validTextSizes, out _cmbTitleTextSize);
@@ -829,6 +840,14 @@ namespace Desktop_Frames
             // ---- Template group ----
             GroupBox templateGroup = MakeGroup("Text");
             StackPanel templateStack = new StackPanel();
+
+            templateStack.Children.Add(MakeLabel("Frame name (shown in Options)"));
+            _txtTextFrameName = new TextBox
+            {
+                Name = "TextFrameName", Padding = new Thickness(6),
+                Margin = new Thickness(16, 0, 8, 4), FontSize = 13
+            };
+            templateStack.Children.Add(_txtTextFrameName);
 
             templateStack.Children.Add(MakeLabel("Template"));
             _txtTemplate = new TextBox
@@ -994,6 +1013,29 @@ namespace Desktop_Frames
         }
 
         #region Helper Methods for Control Creation
+        private void CreateBorderThicknessField(StackPanel parent)
+        {
+            CreateNumericField(parent, "Frame Border Thickness:", 0, 99, out _nudframeBorderThickness);
+            var input = _nudframeBorderThickness;
+            input.Name = "FrameBorderThickness";
+            input.Width = 50; // two digits plus the increment/decrement buttons
+            input.MaxLength = 2;
+            input.ToolTip = "Border thickness: 0–99. Zero hides the border and disables resizing.";
+            var hint = new TextBlock
+            {
+                Text = "Frame hidden / sizing disabled",
+                FontFamily = new FontFamily("Segoe UI"), FontSize = 12, FontWeight = FontWeights.Normal,
+                Foreground = new SolidColorBrush(Color.FromRgb(95, 99, 104)),
+                VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(58, 0, 0, 0)
+            };
+            Grid.SetColumn(hint, 1);
+            ((Grid)input.Parent).Children.Add(hint);
+            void UpdateHint() => hint.Visibility = input.Value == 0 ? Visibility.Visible : Visibility.Collapsed;
+            input.ValueChanged += (_, _) => UpdateHint();
+            UpdateHint();
+        }
+
         private void CreateDropdownField(StackPanel parent, string labelText, string[] items, out ComboBox comboBox)
         {
             Grid fieldGrid = new Grid
@@ -1119,6 +1161,10 @@ namespace Desktop_Frames
                 if (_isTextFrame)
                 {
                     // Reset STYLING only — wiping the template would destroy the user's content.
+                    _cmbTitleBarMode.SelectedIndex = (int)FrameTitleBarMode.Hide;
+                    _cmbframeBorderColor.SelectedIndex = 0; _nudframeBorderThickness.Value = 0;
+                    _cmbTitleTextColor.SelectedIndex = 0; _cmbTitleBarColor.SelectedIndex = 0;
+                    _cmbTitleTextSize.SelectedIndex = 0; _chkBoldTitleText.IsChecked = false;
                     _cmbTextFont.Text = "Segoe UI";
                     _sldTextSize.Value = 14;
                     _chkTextBold.IsChecked = false;
@@ -1132,6 +1178,7 @@ namespace Desktop_Frames
                 }
 
                 // Reset all dropdown controls to "Default" (index 0)
+                _cmbTitleBarMode.SelectedIndex = (int)FrameTitleBarMode.Show;
                 _cmbCustomColor.SelectedIndex = 0;
                 _cmbCustomLaunchEffect.SelectedIndex = 0;
                 _cmbframeBorderColor.SelectedIndex = 0;
@@ -1338,7 +1385,10 @@ namespace Desktop_Frames
                 try
                 {
                     dynamic live = FrameDataManager.FindFrameById(_frame.Id?.ToString());
-                    if (live != null) TextFramemanager.Refresh(live);
+                    var window = Application.Current?.Windows.OfType<NonActivatingWindow>().FirstOrDefault(w => w.Tag?.ToString() == _frame.Id?.ToString());
+                    if (window != null) ApplyTitleSettings(window, live);
+                    FrameTitleBar.Refresh(_frame.Id?.ToString());
+                    Framemanager.RefreshFrameTitle(_frame.Id?.ToString());
                 }
                 catch (Exception ex)
                 {
@@ -1352,12 +1402,17 @@ namespace Desktop_Frames
             SaveAllPropertiesToJson(); // Then save to JSON
             // Refresh the frame title so its hotkey suffix reflects any change (after save).
             try { Framemanager.RefreshFrameTitle(_frame.Id?.ToString()); } catch { }
+            FrameTitleBar.Refresh(_frame.Id?.ToString());
             _result = true; // Mark as successful so if they close later, it counts as saved
         }
 
         /// <summary>Persists the text-frame controls to the frame record (text mode only).</summary>
         private void SaveTextFramePropertiesToJson()
         {
+            string name = _txtTextFrameName.Text.Trim();
+            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Enter a name for this text frame.");
+            if (FrameDataManager.FindFrameById(_frame.Id?.ToString()) == null)
+                throw new InvalidOperationException("This text frame no longer exists in the current profile.");
             string font = string.IsNullOrWhiteSpace(_cmbTextFont.Text) ? "Segoe UI" : _cmbTextFont.Text;
 
             // Keep the last saved colour when the typed hex doesn't parse.
@@ -1365,6 +1420,14 @@ namespace Desktop_Frames
             try { ColorConverter.ConvertFromString(colorHex); }
             catch { colorHex = TextFramemanager.ColorHex(_frame); }
 
+            Framemanager.UpdateFrameProperty(_frame, "Title", name, "Text frame name updated");
+            Framemanager.UpdateFrameProperty(_frame, FrameTitleBar.Property, ((FrameTitleBarMode)_cmbTitleBarMode.SelectedIndex).ToString(), "Title bar mode updated");
+            Framemanager.UpdateFrameProperty(_frame, "FrameBorderColor", GetDropdownValue(_cmbframeBorderColor), "Text frame border color updated");
+            Framemanager.UpdateFrameProperty(_frame, "FrameBorderThickness", _nudframeBorderThickness.Value.ToString(), "Text frame border thickness updated");
+            Framemanager.UpdateFrameProperty(_frame, "TitleBarColor", GetDropdownValue(_cmbTitleBarColor), "Text frame title color updated");
+            Framemanager.UpdateFrameProperty(_frame, "TitleTextColor", GetDropdownValue(_cmbTitleTextColor), "Text frame title text color updated");
+            Framemanager.UpdateFrameProperty(_frame, "TitleTextSize", GetDropdownValue(_cmbTitleTextSize), "Text frame title text size updated");
+            Framemanager.UpdateFrameProperty(_frame, "BoldTitleText", (_chkBoldTitleText.IsChecked == true).ToString().ToLowerInvariant(), "Text frame bold title updated");
             Framemanager.UpdateFrameProperty(_frame, TextFramemanager.KeyTemplate, _txtTemplate.Text, "Text template updated");
             Framemanager.UpdateFrameProperty(_frame, TextFramemanager.KeyFont, font, $"Text font updated to '{font}'");
             Framemanager.UpdateFrameProperty(_frame, TextFramemanager.KeySize, ((int)_sldTextSize.Value).ToString(), "Text size updated");
@@ -1432,6 +1495,8 @@ namespace Desktop_Frames
                     Framemanager.UpdateFrameProperty(targetFrame, "CustomLaunchEffect", customLaunchEffect, "Global Apply: CustomLaunchEffect updated");
                     Framemanager.UpdateFrameProperty(targetFrame, "FrameBorderColor", frameBorderColor, "Global Apply: FrameBorderColor updated");
                     Framemanager.UpdateFrameProperty(targetFrame, "TitleBarColor", GetDropdownValue(_cmbTitleBarColor), "Global Apply: TitleBarColor updated");
+                    Framemanager.UpdateFrameProperty(targetFrame, FrameTitleBar.Property, ((FrameTitleBarMode)_cmbTitleBarMode.SelectedIndex).ToString(), "Global Apply: TitleBarMode updated");
+                    FrameTitleBar.Refresh(frameId);
                     Framemanager.UpdateFrameProperty(targetFrame, "FrameBorderThickness", frameBorderThickness, "Global Apply: FrameBorderThickness updated");
                     Framemanager.UpdateFrameProperty(targetFrame, "CustomTint", customTint, "Global Apply: CustomTint updated");
                     Framemanager.UpdateFrameProperty(targetFrame, "TitleTextColor", titleTextColor, "Global Apply: TitleTextColor updated");
@@ -1458,9 +1523,18 @@ namespace Desktop_Frames
             {
                 LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.UI, $"Loading current values for frame '{_frame.Title}'");
 
+                _cmbTitleBarMode.SelectedIndex = (int)FrameTitleBar.GetMode((object)_frame);
+
                 if (_isTextFrame)
                 {
-                    // Text mode: only the text controls exist — the generic fields are null.
+                    // Text mode includes border/title controls, but no icon or tint controls.
+                    LoadDropdownValue(_cmbframeBorderColor, _frame.FrameBorderColor?.ToString(), "FrameBorderColor");
+                    LoadNumericValue(_nudframeBorderThickness, _frame.FrameBorderThickness?.ToString(), "FrameBorderThickness", 0);
+                    LoadDropdownValue(_cmbTitleBarColor, _frame.TitleBarColor?.ToString(), "TitleBarColor");
+                    LoadDropdownValue(_cmbTitleTextColor, _frame.TitleTextColor?.ToString(), "TitleTextColor");
+                    LoadDropdownValue(_cmbTitleTextSize, _frame.TitleTextSize?.ToString(), "TitleTextSize");
+                    _chkBoldTitleText.IsChecked = _frame.BoldTitleText?.ToString().ToLower() == "true";
+                    _txtTextFrameName.Text = _frame.Title?.ToString() ?? "Text Frame";
                     _txtTemplate.Text = TextFramemanager.Template(_frame);
                     _cmbTextFont.Text = TextFramemanager.Font(_frame);
                     _sldTextSize.Value = TextFramemanager.Size(_frame);
@@ -1706,6 +1780,7 @@ namespace Desktop_Frames
                 Framemanager.UpdateFrameProperty(_frame, "FrameBorderColor", frameBorderColor, $"FrameBorderColor updated to '{frameBorderColor}'");
                 string titleBarColor = GetDropdownValue(_cmbTitleBarColor);
                 Framemanager.UpdateFrameProperty(_frame, "TitleBarColor", titleBarColor, $"TitleBarColor updated to '{titleBarColor}'");
+                Framemanager.UpdateFrameProperty(_frame, FrameTitleBar.Property, ((FrameTitleBarMode)_cmbTitleBarMode.SelectedIndex).ToString(), "Title bar mode updated");
                 Framemanager.UpdateFrameProperty(_frame, "FrameBorderThickness", frameBorderThickness, $"FrameBorderThickness updated to '{frameBorderThickness}'");
                 string customTint = (_chkOverrideTint.IsChecked ?? false) ? ((int)_sldTransparency.Value).ToString() : "";
                 Framemanager.UpdateFrameProperty(_frame, "CustomTint", customTint, $"CustomTint updated to '{customTint}'");
@@ -1793,6 +1868,8 @@ namespace Desktop_Frames
                     }
 
 					frameBorder.BorderThickness = new System.Windows.Thickness(borderThickness);
+                    win.ResizeMode = FrameResizePolicy.Resolve(SettingsManager.FrameEditMode,
+                        _frame.IsLocked?.ToString().ToLower() == "true", _frame.ItemsType?.ToString(), frameBorder.BorderThickness);
                     LogManager.Log(LogManager.LogLevel.Debug, LogManager.LogCategory.UI, $"Applied border thickness {borderThickness} to frame");
                 }
             }
@@ -2127,13 +2204,12 @@ namespace Desktop_Frames
             set
             {
                 int newValue = Math.Max(_minimum, Math.Min(_maximum, value));
-                if (_value != newValue)
-                {
-                    _value = newValue;
-                    if (_textBox != null)
-                        _textBox.Text = _value.ToString();
+                bool changed = _value != newValue;
+                _value = newValue;
+                if (_textBox != null && _textBox.Text != _value.ToString())
+                    _textBox.Text = _value.ToString();
+                if (changed)
                     ValueChanged?.Invoke(this, EventArgs.Empty);
-                }
             }
         }
 
@@ -2160,6 +2236,12 @@ namespace Desktop_Frames
         }
 
         public event EventHandler ValueChanged;
+
+        public int MaxLength
+        {
+            get => _textBox.MaxLength;
+            set => _textBox.MaxLength = value;
+        }
         #endregion
 
         #region Constructor
@@ -2190,6 +2272,7 @@ namespace Desktop_Frames
             };
             _textBox.TextChanged += TextBox_TextChanged;
             _textBox.KeyDown += TextBox_KeyDown;
+            _textBox.LostKeyboardFocus += (_, _) => _textBox.Text = _value.ToString();
             Grid.SetColumn(_textBox, 0);
 
             // --- THE WPF WAY: Dynamic Grid Layout ---
@@ -2254,17 +2337,16 @@ namespace Desktop_Frames
             if (int.TryParse(_textBox.Text, out int newValue))
             {
                 int validValue = Math.Max(_minimum, Math.Min(_maximum, newValue));
-                if (_value != validValue)
+                bool changed = _value != validValue;
+                _value = validValue;
+                // Normalize even at a boundary: typing 100 while already at 99 must not leave 100 visible.
+                if (validValue.ToString() != _textBox.Text)
                 {
-                    _value = validValue;
-                    // Only update textbox if the valid value is different from what user typed
-                    if (validValue.ToString() != _textBox.Text)
-                    {
-                        _textBox.Text = validValue.ToString();
-                        _textBox.SelectionStart = _textBox.Text.Length; // Move cursor to end
-                    }
-                    ValueChanged?.Invoke(this, EventArgs.Empty);
+                    _textBox.Text = validValue.ToString();
+                    _textBox.SelectionStart = _textBox.Text.Length;
                 }
+                if (changed)
+                    ValueChanged?.Invoke(this, EventArgs.Empty);
             }
             else if (string.IsNullOrEmpty(_textBox.Text))
             {

@@ -43,11 +43,12 @@ Frames are containers on your desktop that group related shortcuts and files tog
 - **Portal Frames**: Special Frames mirroring the contents of folders, with navigation, filters and an Explorer-style Details view
 - **Image Frames**: Frames that display a picture (pasted, or copied from / linked to a file)
 - **Text Frames**: Chromeless live text drawn straight onto the wallpaper, with tokens such as `{ComputerName}`, `{IP}`, `{CPUUsage}`, `{RAMUsage}`, `{Uptime}`, `{Date}`, `{Time}`, `{Profile}` (managed from Options → Text Frames)
+- **Monitoring Frames**: Hardware readings as numbers, bars, gauges, or history charts, with per-reading update intervals and configurable alerts (managed from Options → Monitoring). See the [hardware monitoring guide](hardware-monitoring.md).
 
 **How to Create a frame:**
 
 1. The first two Frames are created automatically on first run. Look on the top left corner of your screen.
-2. From there, the heart ♥ menu offers *New Frame*, *New Portal Frame*, *New Image Frame* and *New Text Frame*.
+2. From there, the heart ♥ menu offers *New Frame*, *New Portal Frame*, *New Image Frame*, *New Text Frame*, and *New Monitoring Frame*.
 3. Optionally enable *Show 'New Frame' in Desktop Context Menu* (Options → General) and draw a rectangle on the desktop where the frame should go.
 
 **Moving and resizing frames:** frames are locked in place by default. Turn on **Edit Frames Mode** (tray menu, or right-click a frame) to move and resize them, then turn it off again.
@@ -103,12 +104,13 @@ This will show the Customize frame window.
 - **Focus Hotkey**: a key combination that brings this frame to the front
 - **Custom Launch Effect**: Customize the effect on icon click. See Launch Effects below
 - **Border Color**: Customize the frame border appearance
-- **Border Thickness**: Adjust border width (1-5 pixels)
+- **Border Thickness**: Adjust border width (0–5 pixels; 0 removes the border)
 
 **Title**
 
 - **Title Text Color**: Change frame title color
 - **Title Bar Color**: Colour the title bar independently of the frame body
+- **Title bar mode**: **Show**, **Show on hover**, or **Hide**, available for Data, Portal, Image, Text, and Monitoring frames. Hover shows the header over the contents without moving or resizing them. Hide removes the title bar and its buttons, while preserving the configured border. Set **Frame Border Thickness** to **0** for a frameless look. You can also change the mode directly from the frame's right-click menu → **Title bar mode**.
 - **Title Text Size**: Small, Medium, or Large
 - **Bold Title Text**: Make frame titles bold
 
@@ -252,11 +254,25 @@ Enable Auto-Organize · Show execution toast notifications · Arrange Now · Arr
 
 ### Text Frames Tab
 
-Add and remove Text frames. Editing (template, font, colour, draw mode, refresh, opacity) happens in the shared Customize dialog — open it from this tab's *Customize...* button, or right-click the Text frame in Edit Frames Mode → *Customize...*.
+Add and remove Text frames. Editing (frame name, template, font, colour, draw mode, refresh, opacity, border, and title bar mode) happens in the shared Customize dialog — open it from this tab's *Customize...* button, or right-click the Text frame in Edit Frames Mode → *Customize...*. Change **Frame name (shown in Options)** and click **Apply** or **Save** to rename a text frame. Its **Rename Frame** menu command also opens this dialog.
+
+Existing text frames default to **Hide** with no border; other frame types default to **Show**. Text frames using **Show** or **Show on hover** accept mouse input so their headers can be used. Hidden text frames remain click-through outside Edit Frames Mode; enable that mode or use **Options → Text Frames → Customize…** to restore a header. Border settings apply in either mode, and text frames size themselves to include a shown header and the configured border. Right-clicking the contents of other frame types still opens their menu when the header is hidden. Renaming temporarily shows the header's inline editor, then restores the chosen mode.
 
 ### Look Deeper Tab
 
 Enable logging · Open Log · log level and per-category switches.
+
+### Plugins/Features Tab
+
+Enable optional features here. Enabling loads a feature immediately and adds its own page to Options. Disabling takes effect after restarting DesktopPossible; the feature keeps running until then. Its settings and frames are preserved. New installations leave Monitoring unloaded; upgrading with existing monitors keeps it enabled. See [Plugins and features](plugins.md).
+
+### Monitoring Tab
+
+Use **Monitors** to manage shared readings and their 1–3600 second update intervals; **Frames** to name and arrange monitoring frames in the current profile; **Alerts** for thermal, usage, and no-data rules plus Pushbullet; and **Advanced** for sensor status and elevated permissions. The frame editor combines layout, monitor selection, visualization, scales, and display ordering. Editors have explicit Save buttons. See [Hardware monitoring](hardware-monitoring.md) for the full workflow, history retention, and troubleshooting.
+
+In **Advanced**, changing sensor permissions immediately refreshes your enabled monitors. **Always start elevated (sensor helper only)** uses one-time Windows approval to remember sensor elevation for later launches, including Start with Windows, while the main app keeps normal permissions. Uncheck it to remove the saved elevation task.
+
+In the monitoring frame editor, **Show health status and ranges** is an optional checkbox on each display, off by default. It adds colored status text, range bands or history reference lines without requiring alerts. Edit shared thresholds under **Monitors → Edit… → Ranges & status**; individual frames retain their own display choices.
 
 ---
 

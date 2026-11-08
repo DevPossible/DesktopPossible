@@ -21,6 +21,10 @@ namespace Desktop_Frames
         private static int _lastSelectedTabIndex = 0;
         private static TabControl _tabControl;
         private static Window _optionsWindow;
+        private static StackPanel _navigationPanel;
+        private static readonly System.Collections.Generic.Dictionary<string, (TabItem Tab, Button Button)> _featurePages = new();
+        private static string _requestedFeature;
+        private static string _requestedSection;
         private static Color _userAccentColor;
 
         /// <summary>True while the Options dialog is open. Virtual-desktop profile switching
@@ -36,6 +40,37 @@ namespace Desktop_Frames
         private static readonly Color ColorHotkeys = Color.FromRgb(139, 69, 19); // SaddleBrown
         private static readonly Color ColorSmartDesktop = Color.FromRgb(41, 74, 122); // Semi Dark Blue
         private static readonly Color ColorTextFrames = Color.FromRgb(0, 131, 143); // Teal
+
+        public static void ShowMonitoringAdvanced()
+        {
+            ShowFeaturePage("monitoring", "advanced");
+        }
+
+        public static void ShowFeaturesPage() => ShowFeaturePage(null, null);
+
+        public static void ShowFeaturePage(string featureId, string section = null)
+        {
+            _requestedFeature = featureId; _requestedSection = section;
+            if (IsOpen)
+            {
+                SelectRequestedFeature();
+                _optionsWindow.Activate();
+                return;
+            }
+            _lastSelectedTabIndex = 8;
+            try { ShowOptionsForm(); }
+            finally { _requestedFeature = null; _requestedSection = null; }
+        }
+
+        private static void SelectRequestedFeature()
+        {
+            if (_requestedFeature != null && _featurePages.TryGetValue(_requestedFeature, out var page))
+            {
+                SelectTab(_tabControl.Items.IndexOf(page.Tab), page.Button);
+                if (page.Tab.Content is FrameworkElement content) PluginManager.Find(_requestedFeature)?.Instance?.NavigateOptions(content, _requestedSection);
+            }
+            else SelectTab(8, (Button)_navigationPanel.Children[8]);
+        }
 
         public static void ShowOptionsForm()
         {
@@ -122,6 +157,8 @@ namespace Desktop_Frames
                 _optionsWindow.Closed += (s, e) =>
                 {
                     FlushPendingApply();
+                    PluginManager.Changed -= AddFeaturePages;
+                    _featurePages.Clear(); _navigationPanel = null;
                     if (_hotkeysChangedWhileOpen)
                         MessageBoxesManager.ShowOKOnlyMessageBoxForm("Global Hotkey changes have been saved and applied to all profiles.\n\nPlease restart DesktopPossible to activate the new shortcuts.", "Restart Required");
                     _tabControl = null; _optionsWindow = null;
@@ -195,6 +232,7 @@ namespace Desktop_Frames
             Grid.SetRow(contentGrid, 1);
 
             StackPanel tabPanel = new StackPanel { Background = new SolidColorBrush(Color.FromRgb(240, 240, 240)), Margin = new Thickness(0, 20, 0, 0) };
+            _navigationPanel = tabPanel; _featurePages.Clear();
             Border contentBorder = new Border { Background = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(218, 220, 224)), BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(20), Margin = new Thickness(0, 20, 0, 0) };
 
             _tabControl = new TabControl { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
@@ -211,6 +249,7 @@ namespace Desktop_Frames
             CreateSmartDesktopTab();
             CreateLookDeeperTab();
             CreateTextFramesTab();
+            _tabControl.Items.Add(new TabItem { Content = new ScrollViewer { Content = new PluginsSetupControl(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
 
             _tabControl.SelectedIndex = _lastSelectedTabIndex;
             CreateTabButton(tabPanel, "General", 0, _lastSelectedTabIndex == 0);
@@ -221,11 +260,31 @@ namespace Desktop_Frames
             CreateTabButton(tabPanel, "Smart Desktop", 5, _lastSelectedTabIndex == 5);
             CreateTabButton(tabPanel, "Look Deeper", 6, _lastSelectedTabIndex == 6);
             CreateTabButton(tabPanel, "Text Frames", 7, _lastSelectedTabIndex == 7);
+            CreateTabButton(tabPanel, "Plugins/Features", 8, _lastSelectedTabIndex == 8);
+            AddFeaturePages();
+            PluginManager.Changed += AddFeaturePages;
+            int initialTab = Math.Clamp(_lastSelectedTabIndex, 0, _tabControl.Items.Count - 1);
+            SelectTab(initialTab, (Button)_navigationPanel.Children[initialTab]);
+            if (_requestedFeature != null) SelectRequestedFeature();
 
             contentBorder.Child = _tabControl;
-            Grid.SetColumn(tabPanel, 0); contentGrid.Children.Add(tabPanel);
+            var navigationScroll = new ScrollViewer { Content = tabPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            Grid.SetColumn(navigationScroll, 0); contentGrid.Children.Add(navigationScroll);
             Grid.SetColumn(contentBorder, 1); contentGrid.Children.Add(contentBorder);
             mainGrid.Children.Add(contentGrid);
+        }
+
+        private static void AddFeaturePages()
+        {
+            if (_tabControl == null || _navigationPanel == null) return;
+            foreach (var feature in PluginManager.Features.Where(f => f.Loaded))
+            {
+                if (_featurePages.ContainsKey(feature.Package.Manifest.Id)) continue;
+                var item = new TabItem { Tag = feature.Package.Manifest.Id };
+                int index = _tabControl.Items.Add(item);
+                CreateTabButton(_navigationPanel, feature.Package.Manifest.Name, index, _lastSelectedTabIndex == index);
+                _featurePages.Add(feature.Package.Manifest.Id, (item, (Button)_navigationPanel.Children[index]));
+            }
         }
 
         private static void CreateTabButton(StackPanel parent, string title, int tabIndex, bool isSelected)
@@ -262,6 +321,11 @@ namespace Desktop_Frames
         {
             _lastSelectedTabIndex = tabIndex;
             _tabControl.SelectedIndex = tabIndex;
+            if (_tabControl.Items[tabIndex] is TabItem page && page.Tag is string featureId && page.Content == null)
+            {
+                try { page.Content = PluginManager.Find(featureId)?.Instance?.CreateOptionsPage(); }
+                catch (Exception ex) { page.Content = new TextBlock { Text = "Feature page failed: " + ex.GetType().Name, TextWrapping = TextWrapping.Wrap }; }
+            }
             StackPanel tabPanel = (StackPanel)selectedButton.Parent;
             for (int i = 0; i < tabPanel.Children.Count; i++) if (tabPanel.Children[i] is Button btn) SetTabButtonColors(btn, btn.Content.ToString(), i == tabIndex);
         }
