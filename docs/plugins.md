@@ -1,6 +1,6 @@
 # Plugins and features
 
-Open **Options → Plugins/Features** to choose which optional features DesktopPossible loads. Each loaded feature has its own page in the Options navigation. Monitoring is the first feature using this system.
+Open **Options → Plugins/Features** to choose which optional features DesktopPossible loads. Each loaded feature has its own page in the Options navigation. Available features include Monitoring and [Desktop Widgets](desktop-widgets.md).
 
 - **Enable** loads and starts the feature immediately and adds its Options page and frame creation commands.
 - **Disable** saves your choice for the next launch. The page shows **Loaded until restart; disabled for next launch**. The feature, its frames, collection and alerts continue running until you exit DesktopPossible. Restart to unload its libraries.
@@ -45,7 +45,7 @@ Optional `FrameTypes` entries declare `Type`, `CreateLabel`, and `EditLabel`. Im
 
 ## Build and verification
 
-Build `src/DesktopPossible.sln` for local development; the monitoring build stages its package into the host output's `Plugins/Monitoring` directory. Building only the host intentionally produces a core-only application. `package.ps1` publishes the self-contained host and then the separate Monitoring package, and includes the complete tree in both ZIP and MSI artifacts. Keep the `Plugins` folder when copying the app. License notices live inside the monitoring package.
+Build `src/DesktopPossible.sln` for local development; plugin builds stage their packages into the host output's `Plugins/Monitoring` and `Plugins/Widgets` directories. Building only the host intentionally produces a core-only application. `package.ps1` publishes the self-contained host and then the separate plugin packages, and includes the complete tree in both ZIP and MSI artifacts. Keep the `Plugins` folder when copying the app. License notices live inside each package. Desktop Widgets is disabled by default and starts browser controls only for displayed widget frames. See [widget development and verification](desktop-widgets-development.md).
 
 Run the normal test suite and the host-only probe in separate processes:
 

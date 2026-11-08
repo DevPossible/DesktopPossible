@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Deliberately no monitoring reference: this executable proves runtime isolation. -->
+    <!-- Deliberately no plugin references: this executable proves runtime isolation. -->
     <ProjectReference Include="../../src/DesktopPossible/DesktopPossible.csproj" />
   </ItemGroup>
 </Project>

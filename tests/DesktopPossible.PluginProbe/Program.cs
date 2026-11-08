@@ -17,13 +17,14 @@ internal static class Program
     {
         try
         {
-            if (args.Length != 2 || args[0] is not ("disabled" or "enabled")) throw new ArgumentException("Usage: PluginProbe disabled|enabled <Plugins directory>");
+            if (args.Length == 3 && args[0] == "widgets") return WidgetProbe.Run(args[1], args[2]);
+            if (args.Length != 2 || args[0] is not ("disabled" or "enabled")) throw new ArgumentException("Usage: PluginProbe disabled|enabled <Plugins directory> OR widgets <Plugins directory> <results directory>");
             var packages = FeatureCatalog.Discover(Path.GetFullPath(args[1]));
             var package = packages.Single(p => p.Manifest.Id == "monitoring");
             var app = new Application();
             _ = new PluginsSetupControl(new[] { new FeatureState(package, false) }, (_, _) => { });
             AssertNoMonitoringAssemblies();
-            if (args[0] == "disabled") { Console.WriteLine("PASS: discovery and feature settings load no monitoring/chart/hardware assemblies."); return 0; }
+            if (args[0] == "disabled") { Console.WriteLine("PASS: discovery and feature settings load no monitoring/chart/hardware/WebView2 assemblies."); return 0; }
             var feature = FeatureCatalog.Load(package);
             if (AssemblyLoadContext.GetLoadContext(feature.GetType().Assembly) == AssemblyLoadContext.Default) throw new Exception("Plugin used default load context.");
             var options = feature.CreateOptionsPage();
@@ -62,7 +63,7 @@ internal static class Program
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
     private static bool IsMonitoringAssembly(Assembly a) => a.GetName().Name is string n &&
-        (n == "DesktopPossible.Monitoring" || n.StartsWith("LiveCharts") || n.StartsWith("SkiaSharp") || n.StartsWith("LibreHardwareMonitor"));
+        (n == "DesktopPossible.Monitoring" || n == "DesktopPossible.Widgets" || n.StartsWith("Microsoft.Web.WebView2") || n.StartsWith("LiveCharts") || n.StartsWith("SkiaSharp") || n.StartsWith("LibreHardwareMonitor"));
     private static void AssertNoMonitoringAssemblies()
     {
         if (AppDomain.CurrentDomain.GetAssemblies().Any(IsMonitoringAssembly)) throw new Exception("Disabled plugin code was loaded.");

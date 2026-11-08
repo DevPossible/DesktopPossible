@@ -14,6 +14,9 @@ release history is preserved in
 
 ### Added
 
+- Optional Desktop Widgets plugin: browser-backed frames for websites and HTML/JavaScript apps,
+  per-widget zoom/reload/toolbar settings, isolated browser sessions, starter widgets, and its own Options page.
+
 - MSI installer (`DesktopPossible-<version>-win-x64.msi`): installs to Program Files
   with a Start Menu shortcut and in-place upgrades; installed runs keep their data in
   `%LocalAppData%\DesktopPossible\Data`. The portable zip is unchanged.

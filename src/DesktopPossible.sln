@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopPossible.Tests", "..
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopPossible.Monitoring", "DesktopPossible.Monitoring\DesktopPossible.Monitoring.csproj", "{FA57BC34-A7A2-42D6-8421-D3C32CFD4533}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopPossible.Widgets", "DesktopPossible.Widgets\DesktopPossible.Widgets.csproj", "{D16BBA89-1CC8-409E-863C-D764B37924D8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{FA57BC34-A7A2-42D6-8421-D3C32CFD4533}.Release|x64.Build.0 = Release|Any CPU
 		{FA57BC34-A7A2-42D6-8421-D3C32CFD4533}.Release|x86.ActiveCfg = Release|Any CPU
 		{FA57BC34-A7A2-42D6-8421-D3C32CFD4533}.Release|x86.Build.0 = Release|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Debug|x64.Build.0 = Debug|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Debug|x86.Build.0 = Debug|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Release|x64.ActiveCfg = Release|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Release|x64.Build.0 = Release|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Release|x86.ActiveCfg = Release|Any CPU
+		{D16BBA89-1CC8-409E-863C-D764B37924D8}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

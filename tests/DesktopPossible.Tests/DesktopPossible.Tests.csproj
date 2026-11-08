@@ -26,6 +26,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\DesktopPossible\DesktopPossible.csproj" />
 		<ProjectReference Include="..\..\src\DesktopPossible.Monitoring\DesktopPossible.Monitoring.csproj" />
+		<ProjectReference Include="..\..\src\DesktopPossible.Widgets\DesktopPossible.Widgets.csproj" />
 	</ItemGroup>
 
 </Project>

@@ -18,7 +18,7 @@ DesktopPossible is a powerful desktop organization tool that creates virtual "Fr
 ### System Requirements
 
 - Windows 10 or Windows 11
-- Nothing else: the download is self-contained (.NET 10 is bundled)
+- The download is self-contained (.NET 10 is bundled); the optional Desktop Widgets plugin also requires Microsoft Edge WebView2 Runtime.
 
 
 ### First Launch
@@ -38,6 +38,8 @@ When you first start DesktopPossible, the application will:
 Frames are containers on your desktop that group related shortcuts and files together. You can think of them as boxes that keep your desktop organized.
 
 **frame Types:**
+
+- **Web Widget Frames**: Interactive websites or HTML/JavaScript apps. Enable Desktop Widgets in Options → Plugins/Features, then configure frames in its own Options page. See the [desktop widgets guide](desktop-widgets.md).
 
 - **Frames (Data Frames)**: Regular containers for shortcuts targeting files or folders and web links
 - **Portal Frames**: Special Frames mirroring the contents of folders, with navigation, filters and an Explorer-style Details view

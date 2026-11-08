@@ -99,6 +99,29 @@ public class PluginOptionsTests
     });
 
     [Fact]
+    public Task LiveFeatureFrameSurvivesUnrelatedActivationAndPendingDisable() => OnSta(() =>
+    {
+        var feature = Substitute.For<IAppFeature>(); var package = Package("widgets");
+        var runtime = new FeatureRuntime(new[] { package, Package("other") }, new Dictionary<string, bool>(), p => p.Manifest.Id == "widgets" ? feature : Substitute.For<IAppFeature>(), (_, _) => { });
+        var runtimeField = Field(typeof(PluginManager), "_runtime"); var original = runtimeField.GetValue(null);
+        var frame = new JObject { ["FeatureId"] = "widgets" }; var parent = new DockPanel();
+        try
+        {
+            runtimeField.SetValue(null, runtime); PluginManager.CreateFrameContent(frame, parent);
+            var host = (ContentControl)parent.Children[0]; object placeholder = host.Content;
+            var render = typeof(PluginManager).GetMethod("RenderFrame", BindingFlags.Static | BindingFlags.NonPublic)!;
+            runtime.SetEnabled("widgets", true); render.Invoke(null, new object[] { host, frame });
+            host.Content.ShouldNotBeSameAs(placeholder); object liveContent = host.Content;
+            runtime.SetEnabled("other", true); render.Invoke(null, new object[] { host, frame });
+            host.Content.ShouldBeSameAs(liveContent);
+            runtime.SetEnabled("widgets", false); render.Invoke(null, new object[] { host, frame });
+            host.Content.ShouldBeSameAs(liveContent); feature.Received(1).CreateFrameContent(frame, Arg.Any<DockPanel>());
+            host.HorizontalContentAlignment.ShouldBe(HorizontalAlignment.Stretch); host.VerticalContentAlignment.ShouldBe(VerticalAlignment.Stretch);
+        }
+        finally { runtime.Stop(); runtimeField.SetValue(null, original); }
+    });
+
+    [Fact]
     public void FailedRegisteredCommandCannotFallThroughToDesktopStartup()
     {
         var packagesField = Field(typeof(PluginManager), "_packages"); var original = packagesField.GetValue(null);

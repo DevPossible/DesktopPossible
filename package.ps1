@@ -211,6 +211,8 @@ try {
     # Optional feature payloads remain external to the core single-file host.
     & dotnet publish src/DesktopPossible.Monitoring/DesktopPossible.Monitoring.csproj -c Release -r $Runtime --self-contained false "-p:Version=$Version" -p:PublishSingleFile=false -p:StagePlugin=false -o (Join-Path $publishDir 'Plugins/Monitoring')
     if ($LASTEXITCODE -ne 0) { throw "Monitoring plugin publish failed with exit code $LASTEXITCODE" }
+    & dotnet publish src/DesktopPossible.Widgets/DesktopPossible.Widgets.csproj -c Release -r $Runtime --self-contained false "-p:Version=$Version" -p:PublishSingleFile=false -p:StagePlugin=false -o (Join-Path $publishDir 'Plugins/Widgets')
+    if ($LASTEXITCODE -ne 0) { throw "Widgets plugin publish failed with exit code $LASTEXITCODE" }
     Write-Host "  [OK] Published to $publishDir" -ForegroundColor Green
 
     # Sign the published exe BEFORE archiving and before the MSI build, so the zip

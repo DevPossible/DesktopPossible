@@ -11,6 +11,10 @@ namespace Desktop_Frames;
 
 public static class PluginManager
 {
+    private sealed class FeatureFrameHost : ContentControl
+    {
+        public IAppFeature? RenderedFeature { get; set; }
+    }
     private static FeatureRuntime? _runtime;
     private static IReadOnlyList<FeaturePackage>? _packages;
     public static string? Error { get; private set; }
@@ -116,17 +120,19 @@ public static class PluginManager
     }
     public static void CreateFrameContent(object frame, DockPanel parent)
     {
-        var host = new ContentControl { Tag = "PluginFrameContent", DataContext = frame };
+        var host = new FeatureFrameHost { Tag = "PluginFrameContent", DataContext = frame,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
         parent.Children.Add(host); RenderFrame(host, frame);
     }
-    private static void RenderFrame(ContentControl host, object frame)
+    private static void RenderFrame(FeatureFrameHost host, object frame)
     {
         string? id = FrameFeature(frame);
         var feature = id == null ? null : Find(id)?.Instance;
+        if (host.Content != null && host.RenderedFeature == feature) return;
         var panel = new DockPanel();
         if (feature != null)
         {
-            try { feature.CreateFrameContent(frame, panel); host.Content = panel; return; }
+            try { feature.CreateFrameContent(frame, panel); host.Content = panel; host.RenderedFeature = feature; return; }
             catch (Exception ex) { panel.Children.Clear(); panel.Children.Add(new TextBlock { Text = "Feature display failed: " + ex.GetType().Name, Foreground = Brushes.White }); }
         }
         else
@@ -141,7 +147,12 @@ public static class PluginManager
         if (Application.Current == null) return;
         void Visit(DependencyObject root)
         {
-            if (root is ContentControl control && control.Tag as string == "PluginFrameContent") { RenderFrame(control, control.DataContext); return; }
+            if (root is FeatureFrameHost control)
+            {
+                // Loading another plugin or requesting disable must not reset a live web app.
+                RenderFrame(control, control.DataContext);
+                return;
+            }
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) Visit(VisualTreeHelper.GetChild(root, i));
         }
         foreach (Window window in Application.Current.Windows) Visit(window);
