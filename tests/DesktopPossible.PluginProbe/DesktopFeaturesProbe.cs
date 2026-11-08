@@ -1,0 +1,95 @@
+using System;
+using System.IO;
+using System.Linq;
+using Expression = System.Linq.Expressions.Expression;
+using System.Reflection;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Desktop_Frames;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+internal static class DesktopFeaturesProbe
+{
+    public static int Run(string plugins, string output)
+    {
+        output = Path.GetFullPath(output); Directory.CreateDirectory(output);
+        var packages = FeatureCatalog.Discover(Path.GetFullPath(plugins));
+        string[] ids = { "sticky-notes", "screen-capture", "windows-tweaks", "themes" };
+        if (ids.Any(id => !packages.Any(p => p.Manifest.Id == id))) throw new Exception("A desktop plugin is missing.");
+        if (AppDomain.CurrentDomain.GetAssemblies().Any(a => new[] { "DesktopPossible.Notes", "DesktopPossible.Capture", "DesktopPossible.Tweaks", "DesktopPossible.Themes" }.Contains(a.GetName().Name))) throw new Exception("Discovery loaded a plugin.");
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        int exit = 1; var window = new Window { Title = "Desktop features probe", Left = -32000, Top = -32000, Width = 1000, Height = 800, ShowInTaskbar = false, Background = Brushes.White };
+        window.Loaded += async (_, _) =>
+        {
+            IDisposable? engine = null; object? live = null;
+            try
+            {
+                foreach (string id in ids)
+                {
+                    var plugin = FeatureCatalog.Load(packages.Single(p => p.Manifest.Id == id)); var assembly = plugin.GetType().Assembly;
+                    if (id == "themes")
+                    {
+                        object Create(string type, params object?[] arguments) => Activator.CreateInstance(assembly.GetType("Desktop_Frames.Themes." + type, true)!, arguments)!;
+                        var wallpaper = Create("DesktopWallpaper"); var fonts = Create("WindowsSystemFonts"); live = Create("LiveBackground");
+                        object monitors = wallpaper.GetType().GetMethod("Monitors")!.Invoke(wallpaper, null)!;
+                        if (((Array)monitors).Length == 0) throw new Exception("Native wallpaper API returned no displays.");
+                        var snapshot = wallpaper.GetType().GetMethod("Capture")!.Invoke(wallpaper, null);
+                        if (snapshot == null || fonts.GetType().GetMethod("Capture")!.Invoke(fonts, null) == null) throw new Exception("Native appearance read failed.");
+                        engine = (IDisposable)Create("ThemeEngine", wallpaper, fonts, new WindowsUserSettings(), live, output, (Action)(() => { }));
+                        var library = Create("ThemeLibrary", Path.Combine(output, "Library"));
+                        var theme = Create("ThemeDefinition"); var themeType = theme.GetType(); var callbackType = typeof(Action<>).MakeGenericType(themeType);
+                        var callback = Expression.Lambda(callbackType, Expression.Empty(), Expression.Parameter(themeType)).Compile();
+                        await Render(window, (FrameworkElement)Create("ThemesPage", engine, library, null), output, "themes-gallery", true);
+                        var editor = (FrameworkElement)Create("ThemeEditor", theme, monitors, callback);
+                        await Render(window, editor, output, "theme-overview", false);
+                        var tabs = Find<TabControl>(editor)!;
+                        for (int i = 1; i < tabs.Items.Count; i++) { tabs.SelectedIndex = i; await Render(window, editor, output, "theme-tab-" + i, false); }
+                        ((IDisposable)editor).Dispose();
+                    }
+                    else
+                    {
+                        await Render(window, plugin.CreateOptionsPage(), output, id, true);
+                        if (id == "sticky-notes")
+                        {
+                            var editor = (FrameworkElement)Activator.CreateInstance(assembly.GetType("Desktop_Frames.Notes.NoteEditor", true)!, new JObject { ["Title"] = "Project notes", ["Note"] = new JObject { ["Text"] = "A place to collect ideas.\nReview the new desktop plugins.", ["Color"] = 2 } }, "fixture")!;
+                            await Render(window, editor, output, "note-editor", false);
+                        }
+                        if (id == "screen-capture")
+                        {
+                            var service = assembly.GetType("Desktop_Frames.Capture.CaptureService", true)!;
+                            var image = (BitmapSource)service.GetMethod("Window")!.Invoke(null, new object[] { new WindowInteropHelper(window).Handle })!;
+                            if (image.PixelWidth < 100 || image.PixelHeight < 100) throw new Exception("Native fixture capture was empty.");
+                            service.GetMethod("SavePng")!.Invoke(null, new object[] { image, Path.Combine(output, "native-window-capture.png") });
+                        }
+                    }
+                    plugin.Stop();
+                }
+                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: four independent packages; discovery without loading; real WPF pages and component tabs; native wallpaper/display/font reads; native fixture window capture to PNG. No Windows appearance changes applied.");
+                exit = 0;
+            }
+            catch (Exception ex) { File.WriteAllText(Path.Combine(output, "result.txt"), ex.ToString()); }
+            finally { engine?.Dispose(); window.Close(); app.Shutdown(exit); }
+        };
+        window.Show(); app.Run(); return exit;
+    }
+    private static async Task Render(Window window, FrameworkElement content, string output, string name, bool scroll)
+    {
+        window.Content = scroll ? new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } : content;
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); window.UpdateLayout();
+        if (content.ActualWidth < 300 || content.ActualHeight < 150) throw new Exception(name + " did not lay out.");
+        var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32); bitmap.Render(window);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap)); using var stream = File.Create(Path.Combine(output, name + ".png")); encoder.Save(stream);
+    }
+    private static T? Find<T>(DependencyObject parent) where T : DependencyObject
+    {
+        if (parent is T found) return found;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++) if (Find<T>(VisualTreeHelper.GetChild(parent, i)) is T item) return item;
+        return null;
+    }
+}

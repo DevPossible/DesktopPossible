@@ -14,6 +14,12 @@ release history is preserved in
 
 ### Added
 
+- Four independent optional desktop plugins: Sticky Notes (colors, typography, checklists,
+  reminders), Screen Capture (region/display/desktop/window review, PNG/clipboard/frame),
+  Windows Tweaks (categorized settings with individual undo), and Themes & Backgrounds
+  (gallery, component studio, image/slideshow/video/web/native app backgrounds, Windows
+  colors, sounds, cursors and system fonts, with appearance recovery).
+
 - What's New dialog with the complete bundled changelog, available from About and shown once
   when a new version starts. Its shared General/dialog preference defaults to enabled.
 - Optional hardware monitoring with thermal status ranges, independent sampling intervals,

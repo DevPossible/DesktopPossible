@@ -1,0 +1,10 @@
+{
+  "ApiVersion": 1,
+  "Id": "themes",
+  "Name": "Themes & Backgrounds",
+  "Description": "Build full themes or change only your background, including video and live apps.",
+  "Assembly": "DesktopPossible.Themes.dll",
+  "EntryPoint": "Desktop_Frames.Themes.ThemesPlugin",
+  "FrameTypes": [],
+  "Commands": ["--desktop-background-host"]
+}

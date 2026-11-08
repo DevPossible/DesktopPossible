@@ -1,6 +1,6 @@
 # Plugins and features
 
-Open **Options → Plugins/Features** to choose which optional features DesktopPossible loads. Each loaded feature has its own page in the Options navigation. Available features include Monitoring and [Desktop Widgets](desktop-widgets.md).
+Open **Options → Plugins/Features** to choose which optional features DesktopPossible loads. Each loaded feature has its own page in the Options navigation. Available features include Monitoring, [Desktop Widgets](desktop-widgets.md), and the independent [Sticky Notes, Screen Capture, Windows Tweaks, and Themes & Backgrounds plugins](desktop-plugins.md).
 
 - **Enable** loads and starts the feature immediately and adds its Options page and frame creation commands.
 - **Disable** saves your choice for the next launch. The page shows **Loaded until restart; disabled for next launch**. The feature, its frames, collection and alerts continue running until you exit DesktopPossible. Restart to unload its libraries.
@@ -45,7 +45,7 @@ Optional `FrameTypes` entries declare `Type`, `CreateLabel`, and `EditLabel`. Im
 
 ## Build and verification
 
-Build `src/DesktopPossible.sln` for local development; plugin builds stage their packages into the host output's `Plugins/Monitoring` and `Plugins/Widgets` directories. Building only the host intentionally produces a core-only application. `package.ps1` publishes the self-contained host and then the separate plugin packages, and includes the complete tree in both ZIP and MSI artifacts. Keep the `Plugins` folder when copying the app. License notices live inside each package. Desktop Widgets is disabled by default and starts browser controls only for displayed widget frames. See [widget development and verification](desktop-widgets-development.md).
+Build `src/DesktopPossible.sln` for local development; plugin builds stage their packages into the host output's `Plugins` directory, with separate `Monitoring`, `Widgets`, `Notes`, `Capture`, `Tweaks`, and `Themes` folders. Building only the host intentionally produces a core-only application. `package.ps1` publishes the self-contained host and then the separate plugin packages, and includes the complete tree in both ZIP and MSI artifacts. Keep the `Plugins` folder when copying the app. License notices live inside each package. Desktop Widgets and the four desktop plugins are disabled by default. Browser controls start only for displayed widget frames or an explicitly applied live background. See [widget development and verification](desktop-widgets-development.md) and [desktop plugin verification](desktop-plugins.md).
 
 Run the normal test suite and the host-only probe in separate processes:
 

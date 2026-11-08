@@ -22,7 +22,7 @@ The complete bundled changelog is available from **About → What's New…**. It
 ### System Requirements
 
 - Windows 10 or Windows 11
-- The download is self-contained (.NET 10 is bundled); the optional Desktop Widgets plugin also requires Microsoft Edge WebView2 Runtime.
+- The download is self-contained (.NET 10 is bundled); Desktop Widgets and video/web backgrounds in Themes require Microsoft Edge WebView2 Runtime.
 
 
 ### First Launch
@@ -35,6 +35,10 @@ When you first start DesktopPossible, the application will:
 ---
 
 ## Core Features
+
+### Optional desktop plugins
+
+Enable **Sticky Notes**, **Screen Capture**, **Windows Tweaks**, and **Themes & Backgrounds** individually in **Plugins/Features**. Each adds its own Options page. See the [desktop plugins guide](desktop-plugins.md) for the notes library, capture workflow, reversible Windows settings and theme studio, including live background requirements and theme component support.
 
 ### 1. Creating Frames
 

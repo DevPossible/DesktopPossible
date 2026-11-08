@@ -52,6 +52,10 @@ Everything below was added in this fork and is not in Desktop Frames +.
 - **Chameleon mode that keeps up:** frames re-tint when the wallpaper changes, including slideshows and Windows Spotlight.
 - Tunable idle behaviour: wake-up hover delay before a faded frame reappears; click-to-raise keeps frames ordered among themselves.
 
+Additional optional [desktop plugins](docs/desktop-plugins.md) provide sticky notes and checklists,
+screen capture with review, reversible Windows tweaks, and a theme studio with static/video/web/app
+backgrounds plus Windows colors, sounds, cursors and classic system fonts.
+
 ### Inherited from Desktop Frames +
 
 - **Frame types:** Data frames (shortcuts and files), Portal frames (live mirror of a folder with navigation, filters and an Explorer-style **Details view** — sortable, groupable columns, zebra striping, native context menu) and Image frames (with content lock).

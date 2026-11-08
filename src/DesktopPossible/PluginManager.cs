@@ -82,7 +82,7 @@ public static class PluginManager
         }
         catch { }
         // A missing helper plugin must never fall through into normal desktop startup (especially elevated).
-        return registered || arguments[0] is "--hardware-sensor-host" or "--configure-sensor-elevation";
+        return registered || arguments[0] is "--hardware-sensor-host" or "--configure-sensor-elevation" or "--desktop-background-host";
     }
 
     public static string? FrameFeature(object frame)
@@ -120,8 +120,13 @@ public static class PluginManager
     }
     public static void CreateFrameContent(object frame, DockPanel parent)
     {
-        var host = new FeatureFrameHost { Tag = "PluginFrameContent", DataContext = frame,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+        var host = new FeatureFrameHost
+        {
+            Tag = "PluginFrameContent",
+            DataContext = frame,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch
+        };
         parent.Children.Add(host); RenderFrame(host, frame);
     }
     private static void RenderFrame(FeatureFrameHost host, object frame)
@@ -136,8 +141,13 @@ public static class PluginManager
             catch (Exception ex) { panel.Children.Clear(); panel.Children.Add(new TextBlock { Text = "Feature display failed: " + ex.GetType().Name, Foreground = Brushes.White }); }
         }
         else
-            panel.Children.Add(new TextBlock { Text = "This frame needs the " + (Find(id ?? "")?.Package.Manifest.Name ?? id) + " plugin. Your frame and settings are preserved.",
-                Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10) });
+            panel.Children.Add(new TextBlock
+            {
+                Text = "This frame needs the " + (Find(id ?? "")?.Package.Manifest.Name ?? id) + " plugin. Your frame and settings are preserved.",
+                Foreground = Brushes.White,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(10)
+            });
         var button = new Button { Content = "Open Plugins/Features…", Margin = new Thickness(10), Padding = new Thickness(8, 5, 8, 5) };
         button.Click += (_, _) => OptionsFormManager.ShowFeaturesPage(); DockPanel.SetDock(button, Dock.Bottom); panel.Children.Insert(0, button);
         host.Content = panel;

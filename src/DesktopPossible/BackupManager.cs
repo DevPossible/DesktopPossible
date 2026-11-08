@@ -19,12 +19,12 @@ using System.Windows.Media.Effects;
 
 namespace Desktop_Frames
 {
-	/// <summary>
-	/// Manages backup operations for DesktopPossible data, including the frames configuration file
-	/// and associated shortcut files. Backups are stored in timestamped folders for easy recovery.
-	/// Refactored to centralize all backup/restore functionality and support Multi-Profile.
-	/// </summary>
-	public static class BackupManager
+    /// <summary>
+    /// Manages backup operations for DesktopPossible data, including the frames configuration file
+    /// and associated shortcut files. Backups are stored in timestamped folders for easy recovery.
+    /// Refactored to centralize all backup/restore functionality and support Multi-Profile.
+    /// </summary>
+    public static class BackupManager
     {
         #region Private Fields
         // Track active legendary effects to allow cleanup/reversion
@@ -38,14 +38,14 @@ namespace Desktop_Frames
         private static dynamic _lastDeletedFrame;
         private static bool _isRestoreAvailable;
         private static System.Windows.Threading.DispatcherTimer _autoBackupTimer;
-		#endregion
+        #endregion
 
-		#region Public Properties
-		// Gets whether a restore operation is available for the last deleted frame
-		public static bool IsRestoreAvailable => _isRestoreAvailable;
+        #region Public Properties
+        // Gets whether a restore operation is available for the last deleted frame
+        public static bool IsRestoreAvailable => _isRestoreAvailable;
 
-		// Gets the path to the last deleted frame backup folder
-		public static string LastDeletedFolderPath => _lastDeletedFolderPath;
+        // Gets the path to the last deleted frame backup folder
+        public static string LastDeletedFolderPath => _lastDeletedFolderPath;
         #endregion
 
         #region Public UI Helpers (NEW)
@@ -106,10 +106,10 @@ namespace Desktop_Frames
                     return;
                 }
 
-				LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, $"Restoring last deleted frame: {_lastDeletedFrame.Title}");
+                LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, $"Restoring last deleted frame: {_lastDeletedFrame.Title}");
 
-				// Restore shortcuts if they exist
-				if (Directory.Exists(_lastDeletedFolderPath))
+                // Restore shortcuts if they exist
+                if (Directory.Exists(_lastDeletedFolderPath))
                 {
                     var shortcutFiles = Directory.GetFiles(_lastDeletedFolderPath, "*.lnk");
 
@@ -130,13 +130,13 @@ namespace Desktop_Frames
                     }
                 }
 
-				// Restore frame data to the main frame collection
-				var FrameData = Framemanager.GetFrameData();
+                // Restore frame data to the main frame collection
+                var FrameData = Framemanager.GetFrameData();
                 FrameData.Add(_lastDeletedFrame);
                 FrameDataManager.SaveFrameData();
 
-				// Create the frame UI
-				Framemanager.CreateFrame(_lastDeletedFrame, new TargetChecker(1000));
+                // Create the frame UI
+                Framemanager.CreateFrame(_lastDeletedFrame, new TargetChecker(1000));
 
                 // Clear backup state
                 _lastDeletedFrame = null;
@@ -147,12 +147,12 @@ namespace Desktop_Frames
 
                 LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, "Last deleted frame restored successfully");
             }
-			catch (Exception ex)
-			{
-				LogManager.Log(LogManager.LogLevel.Error, LogManager.LogCategory.ImportExport, $"Error restoring last deleted frame: {ex.Message}");
-				MessageBoxesManager.ShowOKOnlyMessageBoxForm($"Error restoring frame: {ex.Message}", "Restore Error");
-			}
-		}
+            catch (Exception ex)
+            {
+                LogManager.Log(LogManager.LogLevel.Error, LogManager.LogCategory.ImportExport, $"Error restoring last deleted frame: {ex.Message}");
+                MessageBoxesManager.ShowOKOnlyMessageBoxForm($"Error restoring frame: {ex.Message}", "Restore Error");
+            }
+        }
         #endregion
 
         #region Frame Export/Import Operations
@@ -262,9 +262,9 @@ namespace Desktop_Frames
                 ZipFile.CreateFromDirectory(exportFolder, framePath);
                 Directory.Delete(exportFolder, true);
 
-				LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, $"Frame exported successfully: {framePath}");
-				MessageBoxesManager.ShowOKOnlyMessageBoxForm($"Frame exported to:\n{framePath}", "Export Successful");
-			}
+                LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, $"Frame exported successfully: {framePath}");
+                MessageBoxesManager.ShowOKOnlyMessageBoxForm($"Frame exported to:\n{framePath}", "Export Successful");
+            }
             catch (Exception ex)
             {
                 LogManager.Log(LogManager.LogLevel.Error, LogManager.LogCategory.ImportExport, $"Export failed: {ex.Message}");
@@ -284,7 +284,7 @@ namespace Desktop_Frames
                 LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, "Starting frame import process");
 
                 string exeDir = AppPaths.DataRoot;
-				string exportsDir = Path.Combine(exeDir, "Exports");
+                string exportsDir = Path.Combine(exeDir, "Exports");
 
                 var openDialog = new Microsoft.Win32.OpenFileDialog
                 {
@@ -419,13 +419,13 @@ namespace Desktop_Frames
         #region Deletion Backup Management
 
         public static void BackupDeletedFrame(dynamic frame)
-		{
-			try
-			{
-				LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, $"Creating deletion backup for frame: {frame.Title}");
+        {
+            try
+            {
+                LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.ImportExport, $"Creating deletion backup for frame: {frame.Title}");
 
-				// FIX: Use Profile Path
-				_lastDeletedFolderPath = ProfileManager.GetProfileFilePath("Last Frame Deleted");
+                // FIX: Use Profile Path
+                _lastDeletedFolderPath = ProfileManager.GetProfileFilePath("Last Frame Deleted");
 
                 if (!Directory.Exists(_lastDeletedFolderPath))
                 {
@@ -546,6 +546,7 @@ namespace Desktop_Frames
                 foreach (FileInfo file in dir.GetFiles())
                 {
                     string targetFilePath = Path.Combine(destDir, file.Name);
+                    if (restoreMonitoringSettings && FeatureDataPolicy.IsMachineLocalDesktopState(file.Name)) continue;
                     if (restoreMonitoringSettings && file.Name.Equals("HardwareMonitoring.credential", StringComparison.OrdinalIgnoreCase)) continue;
                     if (restoreMonitoringSettings && file.Name.Equals("HardwareMonitoring.json", StringComparison.OrdinalIgnoreCase))
                     {
@@ -767,6 +768,7 @@ namespace Desktop_Frames
                 var segments = rel.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 if (segments.Any(s => BackupExcludedFolders.Contains(s, StringComparer.OrdinalIgnoreCase))) continue;
                 if (rel.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) continue;
+                if (FeatureDataPolicy.IsMachineLocalDesktopState(rel)) continue;
                 if (rel.Equals("HardwareMonitoring.credential", StringComparison.OrdinalIgnoreCase) ||
                     rel.Equals("HardwareMonitoring.credential.tmp", StringComparison.OrdinalIgnoreCase)) continue;
 

@@ -17,6 +17,13 @@ internal static class Program
     {
         try
         {
+            if (args.Length == 1 && args[0] == "desktop-fixture")
+            {
+                var fixtureApp = new Application(); fixtureApp.Run(new Window { Title = "DesktopPossible background fixture", Width = 320, Height = 200,
+                    Content = new TextBlock { Text = "Background fixture", FontSize = 32 }, Background = Brushes.Teal }); return 0;
+            }
+            if (args.Length == 3 && args[0] == "desktop") return DesktopFeaturesProbe.Run(args[1], args[2]);
+            if (args.Length == 3 && args[0] == "desktop-live") return DesktopLiveProbe.Run(args[1], args[2]);
             if (args.Length == 2 && args[0] == "whatsnew") return WhatsNewProbe.Run(args[1]);
             if (args.Length == 3 && args[0] == "widgets") return WidgetProbe.Run(args[1], args[2]);
             if (args.Length != 2 || args[0] is not ("disabled" or "enabled")) throw new ArgumentException("Usage: PluginProbe disabled|enabled <Plugins directory> OR widgets <Plugins directory> <results directory>");
@@ -64,7 +71,7 @@ internal static class Program
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
     private static bool IsMonitoringAssembly(Assembly a) => a.GetName().Name is string n &&
-        (n == "DesktopPossible.Monitoring" || n == "DesktopPossible.Widgets" || n.StartsWith("Microsoft.Web.WebView2") || n.StartsWith("LiveCharts") || n.StartsWith("SkiaSharp") || n.StartsWith("LibreHardwareMonitor"));
+        (n == "DesktopPossible.Monitoring" || n == "DesktopPossible.Widgets" || n == "DesktopPossible.Notes" || n == "DesktopPossible.Capture" || n == "DesktopPossible.Tweaks" || n == "DesktopPossible.Themes" || n.StartsWith("Microsoft.Web.WebView2") || n.StartsWith("LiveCharts") || n.StartsWith("SkiaSharp") || n.StartsWith("LibreHardwareMonitor"));
     private static void AssertNoMonitoringAssemblies()
     {
         if (AppDomain.CurrentDomain.GetAssemblies().Any(IsMonitoringAssembly)) throw new Exception("Disabled plugin code was loaded.");

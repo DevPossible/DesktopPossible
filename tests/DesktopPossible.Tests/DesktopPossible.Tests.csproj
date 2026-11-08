@@ -27,6 +27,10 @@
 		<ProjectReference Include="..\..\src\DesktopPossible\DesktopPossible.csproj" />
 		<ProjectReference Include="..\..\src\DesktopPossible.Monitoring\DesktopPossible.Monitoring.csproj" />
 		<ProjectReference Include="..\..\src\DesktopPossible.Widgets\DesktopPossible.Widgets.csproj" />
+		<ProjectReference Include="..\..\src\DesktopPossible.Notes\DesktopPossible.Notes.csproj" />
+		<ProjectReference Include="..\..\src\DesktopPossible.Capture\DesktopPossible.Capture.csproj" />
+		<ProjectReference Include="..\..\src\DesktopPossible.Tweaks\DesktopPossible.Tweaks.csproj" />
+		<ProjectReference Include="..\..\src\DesktopPossible.Themes\DesktopPossible.Themes.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
