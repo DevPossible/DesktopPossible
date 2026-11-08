@@ -12,6 +12,11 @@ release history is preserved in
 
 ## [Unreleased]
 
+### Fixed
+
+- Tray context menus remain beside the pointer on scaled displays, including when
+  live menu updates change their size while opening.
+
 ### Added
 
 - Four independent optional desktop plugins: Sticky Notes (colors, typography, checklists,

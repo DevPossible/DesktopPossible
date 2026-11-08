@@ -236,7 +236,7 @@ namespace Desktop_Frames
                 oldMenu.Dispose();
             }
 
-            var trayMenu = new ContextMenuStrip();
+            var trayMenu = new TrayContextMenu();
             // "Update Now" sits at the top and is only visible while UpdateChecker knows of a
             // newer release. Installed (MSI) builds download + verify + run the installer;
             // portable builds have no installer to run, so they get the releases page.
