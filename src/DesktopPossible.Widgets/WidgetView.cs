@@ -16,7 +16,6 @@ public sealed class WidgetView : DockPanel, IDisposable
     private readonly string _profileName;
     private readonly ContentControl _content = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8), Foreground = Brushes.DimGray };
-    private readonly WrapPanel _toolbar = new();
     private readonly StackPanel _statusPanel = new();
     private readonly DispatcherTimer _refresh = new();
     private readonly Button _runtimeLink;
@@ -34,9 +33,6 @@ public sealed class WidgetView : DockPanel, IDisposable
         FrameId = frameId; _profileName = WidgetNavigation.ProfileName(profile, frameId);
         _settings = settings.Copy(); _create = create ?? (() => new WebWidgetBrowser()); _isElevated = isElevated ?? WebWidgetBrowser.IsElevated;
         Background = Brushes.White; ClipToBounds = true;
-        AddButton(_toolbar, "←", () => _browser?.Back(), "Back"); AddButton(_toolbar, "→", () => _browser?.Forward(), "Forward");
-        AddButton(_toolbar, "Reload", () => _browser?.Reload()); AddButton(_toolbar, "Configure…", configure);
-        SetDock(_toolbar, Dock.Top); Children.Add(_toolbar);
         _statusPanel.Children.Add(_status);
         var recovery = new WrapPanel(); _statusPanel.Children.Add(recovery);
         AddButton(recovery, "Configure…", configure); AddButton(recovery, "Restart browser", async () => { StopBrowser(); await StartAsync(); });
@@ -54,7 +50,7 @@ public sealed class WidgetView : DockPanel, IDisposable
         {
             if (_window != null && _browser != null) _window.BeginKeyboardInteractiveEdit(_browser.View);
         };
-        UpdateToolbar(); ShowStatus("Loading widget…");
+        ShowStatus("Loading widget…");
     }
     private static Button AddButton(Panel panel, string title, Action action, string? tooltip = null)
     {
@@ -88,12 +84,11 @@ public sealed class WidgetView : DockPanel, IDisposable
     }
     public void Apply(WidgetSettings settings)
     {
-        settings.Validate(); _settings = settings.Copy(); UpdateToolbar();
+        settings.Validate(); _settings = settings.Copy();
         try { if (_browser == null && IsLoaded) _ = StartAsync(); else { _browser?.Navigate(_settings); StartRefresh(); } }
         catch { StopBrowser(); ShowStatus("Widget could not refresh. Use Restart browser."); }
     }
     public void Reload() => _browser?.Reload();
-    private void UpdateToolbar() => _toolbar.Visibility = _settings.ShowToolbar ? Visibility.Visible : Visibility.Collapsed;
     private void StartRefresh()
     {
         _refresh.Stop();

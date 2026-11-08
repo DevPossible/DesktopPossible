@@ -2,10 +2,10 @@
   "ApiVersion": 1,
   "Id": "widgets",
   "Name": "Desktop Widgets",
-  "Description": "Interactive web pages and HTML/JavaScript apps in desktop frames.",
+  "Description": "Choose desktop controls from a widget library, with individual settings and custom widgets.",
   "Assembly": "DesktopPossible.Widgets.dll",
   "EntryPoint": "Desktop_Frames.Widgets.WidgetsPlugin",
   "FrameTypes": [
-    { "Type": "WebWidget", "CreateLabel": "New Web Widget", "EditLabel": "Configure widget…" }
+    { "Type": "WebWidget", "CreateLabel": "New Widget", "EditLabel": "Configure widget…" }
   ]
 }

@@ -16,12 +16,13 @@ public sealed class WidgetOptionsControl : StackPanel
     {
         Margin = new Thickness(20);
         Children.Add(new TextBlock { Text = "Desktop Widgets", FontSize = 26, Margin = new Thickness(0, 0, 0, 12) });
-        Children.Add(new TextBlock { Text = "Put a web app on your desktop: a calculator, calendar, contact card, map or any web page. Widgets belong to the current profile.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray });
+        Children.Add(new TextBlock { Text = "Choose a widget from the library, then configure it using its own settings. The frames below belong to this profile; the library is shared across profiles.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray });
         var grid = new GridView(); grid.Columns.Add(new GridViewColumn { Header = "Widget", Width = 240, DisplayMemberBinding = new System.Windows.Data.Binding("Name") });
         grid.Columns.Add(new GridViewColumn { Header = "Content", Width = 320, DisplayMemberBinding = new System.Windows.Data.Binding("Content") }); _list.View = grid;
         Children.Add(_list);
         var actions = new WrapPanel(); Children.Add(actions);
-        WidgetEditor.Button(actions, "Add widget…", () => Run(() => { WidgetFrameManager.Edit(WidgetFrameManager.Create()); Refresh(); }));
+        WidgetEditor.Button(actions, "Add widget…", () => Run(() => { WidgetFrameManager.Edit(new JObject()); Refresh(); }));
+        WidgetEditor.Button(actions, "Add to library…", () => Run(() => WidgetLibraryAuthor.Show(new WidgetLibrary())));
         WidgetEditor.Button(actions, "Edit…", () => Selected(frame => { WidgetFrameManager.Edit(frame); Refresh(); }));
         WidgetEditor.Button(actions, "Reload", () => Selected(frame => WidgetFrameManager.Reload((string)frame["Id"]!)));
         WidgetEditor.Button(actions, "Delete", () => Selected(frame =>
@@ -47,6 +48,7 @@ public sealed class WidgetOptionsControl : StackPanel
         try
         {
             var settings = WidgetSettings.Read(frame);
+            if (settings.Source == WidgetSource.Library) return settings.Definition?.Name ?? "Missing widget";
             return settings.Source == WidgetSource.Html ? "HTML / JavaScript" : string.IsNullOrWhiteSpace(settings.Address) ? "Not configured" : settings.Address;
         }
         catch { return "Settings need repair"; }

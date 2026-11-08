@@ -29,4 +29,8 @@
 		<ProjectReference Include="..\..\src\DesktopPossible.Widgets\DesktopPossible.Widgets.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<None Update="Fixtures/legacy-widget-calendar.html" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 </Project>

@@ -25,4 +25,5 @@ function key(k){
 }
 for(const k of ['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','±','0','.','=']){const b=document.createElement('button');b.textContent=k;b.className=k==='='?'eq':'+−×÷'.includes(k)?'op':'';b.onclick=()=>key(k);document.querySelector('#keys').append(b)}
 document.addEventListener('keydown',e=>{const k=({'Enter':'=','Escape':'C','Backspace':'⌫','*':'×','/':'÷','-':'−'})[e.key]||e.key;if('0123456789.+−×÷=C⌫%'.includes(k)&&k.length===1){e.preventDefault();key(k)}});
+window.desktopWidget={mount(options){const color=/^#[0-9a-f]{6}$/i.test(options.accent)?options.accent:'#315ce8';document.querySelector('.eq').style.background=color;document.querySelector('small').hidden=options.showKeyboardHelp===false}};
 </script></html>

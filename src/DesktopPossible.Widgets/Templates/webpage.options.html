@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Web page settings</title>
+<style>body{font:15px system-ui;color:#18243a;margin:20px}input{box-sizing:border-box;width:100%;padding:10px;margin-top:8px}p{color:#64748b}</style>
+<h2>Web page</h2><p>Choose the web app to display. The frame shows only the page, without browser navigation controls.</p><label>Web app address<input id="address" type="url" maxlength="8192"></label>
+<script>window.desktopWidgetOptions={load(options){document.getElementById('address').value=options.address||''},save(){const address=document.getElementById('address').value.trim();let url;try{url=new URL(address)}catch{throw Error('Enter a complete https:// or http:// address.')}if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error('Use a web address without embedded credentials.');return {address}}};</script></html>

@@ -16,12 +16,12 @@ public static class WidgetFrameManager
     public static bool IsWidget(object frame) => (string?)Record(frame)["ItemsType"] == "WebWidget";
     private static JObject Record(object frame) => frame as JObject ?? JObject.FromObject(frame);
     public static JObject[] Frames() => FrameDataManager.FrameData.Where(f => IsWidget((object)f)).Select(f => Record((object)f)).ToArray();
-    public static JObject Create()
+    public static JObject Create(WidgetSettings? settings = null, string title = "Web Widget")
     {
         object created = FrameDataManager.CreateNewFrame("Web Widget", "WebWidget", 80, 80);
-        var frame = Record(created); frame["Title"] = "Web Widget"; frame["FeatureId"] = "widgets";
+        var frame = Record(created); frame["Title"] = title; frame["FeatureId"] = "widgets";
         frame["Width"] = 480; frame["Height"] = 400; frame["UnrolledHeight"] = 400;
-        frame["Widget"] = JObject.FromObject(new WidgetSettings());
+        frame["Widget"] = JObject.FromObject(settings ?? new WidgetSettings());
         int index = FrameDataManager.FrameData.IndexOf(created); FrameDataManager.FrameData[index] = frame;
         FrameDataManager.SaveFrameData(); Framemanager.CreateFrame(frame, Framemanager.GetOrCreateTargetChecker());
         return frame;
@@ -38,17 +38,18 @@ public static class WidgetFrameManager
     {
         var original = Record(frame); string profile = ProfileManager.CurrentProfileName;
         string id = (string?)original["Id"] ?? "";
-        var window = new Window { Title = "Configure web widget", Width = 720, Height = 700, MinWidth = 480, MinHeight = 400,
+        var window = new Window { Title = "Choose and configure widget", Width = 860, Height = 720, MinWidth = 700, MinHeight = 570,
             WindowStartupLocation = WindowStartupLocation.CenterScreen, Background = System.Windows.Media.Brushes.White };
         var editor = new WidgetEditor(original, (name, settings) =>
         {
             if (ProfileManager.CurrentProfileName != profile) throw new InvalidOperationException("The profile changed. Reopen this widget from its profile.");
+            if (string.IsNullOrEmpty(id)) { Create(settings, name); window.Close(); return; }
             var live = Frames().SingleOrDefault(f => (string?)f["Id"] == id) ?? throw new InvalidOperationException("This widget no longer exists.");
             settings.Apply(live, name); FrameDataManager.SaveFrameData(); Framemanager.RefreshFrameTitle(id);
             foreach (var view in Views.Where(v => v.FrameId == id).ToArray()) view.Apply(settings);
             window.Close();
         }, () => window.Close());
-        window.Content = new ScrollViewer { Content = editor, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }; window.ShowDialog();
+        window.Content = editor; window.Closed += (_, _) => editor.Dispose(); window.ShowDialog();
     }
     public static void Reload(string id) { foreach (var view in Views.Where(v => v.FrameId == id).ToArray()) view.Reload(); }
 }

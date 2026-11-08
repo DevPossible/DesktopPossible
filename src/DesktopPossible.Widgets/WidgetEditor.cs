@@ -1,95 +1,149 @@
 using System;
-using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Microsoft.Win32;
 using Newtonsoft.Json.Linq;
 
 namespace Desktop_Frames.Widgets;
 
-public sealed class WidgetEditor : StackPanel
+public sealed class WidgetEditor : Grid, IDisposable
 {
     public TextBox WidgetName { get; } = new() { MaxLength = 200 };
-    public ComboBox Source { get; } = new() { ItemsSource = new[] { "Web address", "HTML / JavaScript" } };
-    public TextBox Address { get; } = new() { MaxLength = 8192 };
-    public TextBox Html { get; } = new() { AcceptsReturn = true, AcceptsTab = true, Height = 230,
-        FontFamily = new FontFamily("Consolas"), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, MaxLength = WidgetSettings.MaximumHtmlLength };
+    public ListBox Library { get; } = new() { BorderThickness = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Stretch };
     public TextBox Zoom { get; } = new() { Width = 64, HorizontalAlignment = HorizontalAlignment.Left };
     public TextBox Refresh { get; } = new() { Width = 64, HorizontalAlignment = HorizontalAlignment.Left };
-    public CheckBox Toolbar { get; } = new() { Content = "Show browser toolbar (back, forward, reload and configure)" };
     public TextBlock Error { get; } = new() { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap };
+    public Task Ready { get; private set; } = Task.CompletedTask;
     private readonly WidgetSettings _original;
     private readonly Action<string, WidgetSettings> _save;
-    private readonly StackPanel _website = new();
-    private readonly StackPanel _html = new();
+    private readonly Func<IWidgetOptionsBrowser> _createOptions;
+    private readonly ContentControl _options = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+    private readonly Button _saveButton = new() { Content = "Save", Padding = new Thickness(18, 7, 18, 7), IsEnabled = false };
+    private readonly TextBox _search = new() { Margin = new Thickness(0, 4, 8, 8) };
+    private readonly ComboBox _category = new() { Margin = new Thickness(0, 0, 8, 8) };
+    private readonly TextBlock _description = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0, 6, 0, 12) };
+    private List<WidgetDefinition> _definitions;
+    private WidgetDefinition? _selected;
+    private IWidgetOptionsBrowser? _browser;
+    private bool _ready, _disposed, _saving;
+    private int _generation;
 
-    public WidgetEditor(JObject frame, Action<string, WidgetSettings> save, Action cancel)
+    public WidgetEditor(JObject frame, Action<string, WidgetSettings> save, Action cancel,
+        IReadOnlyList<WidgetDefinition>? library = null, Func<IWidgetOptionsBrowser>? createOptions = null)
     {
-        Margin = new Thickness(20); Background = Brushes.White; _save = save;
+        Margin = new Thickness(20); Background = Brushes.White; _save = save; _createOptions = createOptions ?? (() => new WidgetOptionsBrowser());
+        System.Windows.Documents.TextElement.SetFontSize(this, 14);
+        ScrollViewer.SetHorizontalScrollBarVisibility(Library, ScrollBarVisibility.Disabled);
+        System.Windows.Automation.AutomationProperties.SetName(_search, "Search widgets");
+        System.Windows.Automation.AutomationProperties.SetName(_category, "Widget category");
         try { _original = WidgetSettings.Read(frame); }
-        catch { _original = new(); Error.Text = "The saved settings could not be read. Choose new content to repair this widget."; }
-        Label(this, "Widget name"); Children.Add(WidgetName); WidgetName.Text = (string?)frame["Title"] ?? "Web Widget";
-        Label(this, "Start with an example (optional)");
-        var starters = new WrapPanel(); var templates = new ComboBox { ItemsSource = WidgetTemplates.Names, SelectedIndex = 0, MinWidth = 180 };
-        starters.Children.Add(templates);
-        Button(starters, "Use starter", () =>
+        catch { _original = new(); Error.Text = "The saved settings could not be read. Choose a widget to replace them."; }
+        _definitions = (library ?? new WidgetLibrary().Load()).Select(w => w.Copy()).ToList();
+        WidgetDefinition? existing = frame["Widget"] != null && (_original.Definition != null || !string.IsNullOrWhiteSpace(_original.Html) || !string.IsNullOrWhiteSpace(_original.Address)) ? WidgetLibrary.FromLegacy(_original) : null;
+        if (existing != null) { _definitions.RemoveAll(w => w.Id == existing.Id); _definitions.Insert(0, existing); }
+        RowDefinitions.Add(new() { Height = GridLength.Auto }); RowDefinitions.Add(new() { Height = new GridLength(1, GridUnitType.Star) }); RowDefinitions.Add(new() { Height = GridLength.Auto });
+        var heading = new StackPanel(); heading.Children.Add(new TextBlock { Text = "Choose a widget", FontSize = 24 });
+        Label(heading, "Frame name"); WidgetName.Text = (string?)frame["Title"] ?? ""; heading.Children.Add(WidgetName); Children.Add(heading);
+        var body = new Grid { Margin = new Thickness(0, 16, 0, 10) };
+        body.ColumnDefinitions.Add(new() { Width = new GridLength(230) }); body.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); SetRow(body, 1); Children.Add(body);
+        var chooser = new DockPanel(); var search = new StackPanel(); Label(search, "Widget library"); search.Children.Add(_search); search.Children.Add(_category);
+        DockPanel.SetDock(search, Dock.Top); chooser.Children.Add(search);
+        var add = new StackPanel(); Button(add, "Add to library…", () => { if (WidgetLibraryAuthor.Show(new WidgetLibrary(), _selected)) ReloadLibrary(); });
+        DockPanel.SetDock(add, Dock.Bottom); chooser.Children.Add(add); chooser.Children.Add(Library); body.Children.Add(chooser);
+        var details = new DockPanel { Margin = new Thickness(14, 0, 0, 0) }; SetColumn(details, 1); body.Children.Add(details);
+        DockPanel.SetDock(_description, Dock.Top); details.Children.Add(_description);
+        var advanced = new StackPanel(); Label(advanced, "Zoom (%) — 25 to 300"); Zoom.Text = _original.ZoomPercent.ToString(); advanced.Children.Add(Zoom);
+        Label(advanced, "Reload interval (seconds) — 0 for off, or 10 to 3600"); Refresh.Text = _original.RefreshSeconds.ToString(); advanced.Children.Add(Refresh);
+        var display = new Expander { Header = "Frame display settings", Content = advanced, Margin = new Thickness(0, 10, 0, 0) };
+        DockPanel.SetDock(display, Dock.Bottom); details.Children.Add(display); details.Children.Add(_options);
+        var footer = new StackPanel(); footer.Children.Add(Error); var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        actions.Children.Add(_saveButton); Button(actions, "Cancel", cancel); footer.Children.Add(actions); SetRow(footer, 2); Children.Add(footer);
+        _saveButton.Click += async (_, _) => await SaveAsync();
+        _search.TextChanged += (_, _) => Filter(); _category.SelectionChanged += (_, _) => Filter();
+        Library.SelectionChanged += (_, _) =>
         {
-            try { var example = WidgetTemplates.Create((string)templates.SelectedItem); SetContent(example); }
-            catch { Error.Text = "The starter could not be loaded. You can still enter an address or HTML below."; }
-        }); Children.Add(starters);
-        Label(this, "Content source"); Children.Add(Source);
-        Label(_website, "Web address — include https:// or http://"); _website.Children.Add(Address); Children.Add(_website);
-        Label(_html, "HTML, CSS and JavaScript — use inline code or full URLs for assets"); _html.Children.Add(Html);
-        Button(_html, "Import HTML file…", ImportHtml);
-        _html.Children.Add(new TextBlock { Text = "Imported HTML is copied into the frame. Only use code you trust; scripts run when the widget opens.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray });
-        Children.Add(_html);
-        Source.SelectionChanged += (_, _) => { _website.Visibility = Source.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed; _html.Visibility = Source.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed; };
-        SetContent(_original);
-        Label(this, "Zoom (%) — 25 to 300"); Zoom.Text = _original.ZoomPercent.ToString(); Children.Add(Zoom);
-        Label(this, "Reload page every (seconds) — 0 for off, or 10 to 3600"); Refresh.Text = _original.RefreshSeconds.ToString(); Children.Add(Refresh);
-        Toolbar.Margin = new Thickness(0, 14, 0, 10); Toolbar.IsChecked = _original.ShowToolbar; Children.Add(Toolbar);
-        Children.Add(Error);
-        var actions = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-        Button(actions, "Save", Save); Button(actions, "Cancel", cancel); Children.Add(actions);
+            if (Library.SelectedItem is ListBoxItem { Tag: WidgetDefinition definition })
+                Ready = SelectAsync(definition, existing?.Id == definition.Id ? (_original.Source == WidgetSource.Library ? _original.Options : existing.Defaults) : definition.Defaults);
+        };
+        SetCategories(); Filter();
+        if (Library.Items.Count > 0) Library.SelectedIndex = 0;
+        Unloaded += (_, _) => Dispose();
     }
-    private void SetContent(WidgetSettings settings)
+
+    private void SetCategories()
     {
-        Address.Text = settings.Address; Html.Text = settings.Html; Source.SelectedIndex = (int)settings.Source;
+        _category.ItemsSource = new[] { "All categories" }.Concat(_definitions.Select(w => w.Category).Distinct().Order()).ToArray(); _category.SelectedIndex = 0;
     }
-    private void ImportHtml()
+    private void Filter()
     {
-        var dialog = new OpenFileDialog { Filter = "HTML files|*.html;*.htm", CheckFileExists = true };
-        if (dialog.ShowDialog() != true) return;
+        string? selected = _selected?.Id;
+        Library.Items.Clear();
+        foreach (var definition in _definitions.Where(w => (_category.SelectedIndex <= 0 || w.Category == (string?)_category.SelectedItem) &&
+            (w.Name + " " + w.Description).Contains(_search.Text, StringComparison.OrdinalIgnoreCase)))
+        {
+            var card = new StackPanel { Margin = new Thickness(8, 10, 8, 10) };
+            card.Children.Add(new TextBlock { Text = definition.Name, FontWeight = FontWeights.SemiBold, FontSize = 16 });
+            card.Children.Add(new TextBlock { Text = definition.Description, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0, 5, 0, 0) });
+            var item = new ListBoxItem { Content = card, Tag = definition }; Library.Items.Add(item);
+            if (definition.Id == selected) Library.SelectedItem = item;
+        }
+    }
+    private void ReloadLibrary()
+    {
+        var selected = _selected; _definitions = new WidgetLibrary().Load().ToList();
+        if (selected != null && _definitions.All(w => w.Id != selected.Id)) _definitions.Insert(0, selected);
+        SetCategories(); Filter();
+    }
+    public async Task SelectAsync(WidgetDefinition definition, JObject values)
+    {
+        if (_disposed || _selected?.Id == definition.Id && _browser != null) return;
+        int generation = ++_generation; _ready = false; _saveButton.IsEnabled = false;
+        string? previousName = _selected?.Name;
+        _browser?.Dispose(); _browser = null; _options.Content = null; _selected = definition.Copy(); _description.Text = definition.Description;
+        if (string.IsNullOrWhiteSpace(WidgetName.Text) || WidgetName.Text == "Web Widget" || WidgetName.Text == previousName) WidgetName.Text = definition.Name;
+        Error.Text = "Loading widget settings…";
         try
         {
-            if (new FileInfo(dialog.FileName).Length > WidgetSettings.MaximumHtmlLength * 4L) throw new ArgumentException("The HTML file is too large.");
-            string html = File.ReadAllText(dialog.FileName);
-            if (html.Length > WidgetSettings.MaximumHtmlLength) throw new ArgumentException("HTML must be no more than 512,000 characters.");
-            Html.Text = html;
+            definition.Validate(); var browser = _createOptions(); _browser = browser; _options.Content = browser.View;
+            await browser.LoadAsync(definition.Copy(), (JObject)values.DeepClone());
+            if (_disposed || generation != _generation) return;
+            _ready = true; _saveButton.IsEnabled = true; Error.Text = "";
         }
-        catch (Exception ex) { Error.Text = ex is ArgumentException ? ex.Message : "The HTML file could not be read."; }
+        catch (Exception ex)
+        {
+            if (_disposed || generation != _generation) return;
+            _browser?.Dispose(); _browser = null; _options.Content = null;
+            Error.Text = ex is ArgumentException or InvalidOperationException ? ex.Message : "The widget settings page could not load. Check that WebView2 Runtime is installed, then reopen this window.";
+        }
     }
-    public void Save()
+    public async Task SaveAsync()
     {
+        if (_disposed || _saving || !_ready || _browser == null || _selected == null) return;
+        _saving = true; _saveButton.IsEnabled = false; int generation = _generation;
         try
         {
             if (!int.TryParse(Zoom.Text, out int zoom)) throw new ArgumentException("Enter a whole number for zoom.");
             if (!int.TryParse(Refresh.Text, out int refresh)) throw new ArgumentException("Enter a whole number for refresh seconds.");
-            var settings = _original.Copy(); settings.Source = (WidgetSource)Source.SelectedIndex;
-            settings.Address = Address.Text.Trim(); settings.Html = Html.Text; settings.ZoomPercent = zoom;
-            settings.RefreshSeconds = refresh; settings.ShowToolbar = Toolbar.IsChecked == true;
-            // Validate against a draft first; Cancel and failed validation never mutate the frame.
-            settings.Apply(new JObject(), WidgetName.Text);
-            _save(WidgetName.Text.Trim(), settings); Error.Text = "";
+            var options = await _browser.ReadAsync();
+            if (_disposed || generation != _generation) return;
+            var settings = _original.Copy(); settings.Source = WidgetSource.Library; settings.Definition = _selected.Copy(); settings.Options = (JObject)options.DeepClone();
+            settings.Address = ""; settings.Html = ""; settings.ZoomPercent = zoom; settings.RefreshSeconds = refresh; settings.ShowToolbar = false;
+            settings.Apply(new JObject(), WidgetName.Text); _save(WidgetName.Text.Trim(), settings); Error.Text = "";
         }
-        catch (Exception ex) { Error.Text = ex is ArgumentException || ex is InvalidOperationException ? ex.Message : "The widget could not be saved. Please try again."; }
+        catch (Exception ex) { if (!_disposed && generation == _generation) Error.Text = ex is ArgumentException or InvalidOperationException ? ex.Message : "The widget could not be saved. Please try again."; }
+        finally { _saving = false; if (!_disposed) _saveButton.IsEnabled = _ready; }
+    }
+    public void Dispose()
+    {
+        if (_disposed) return; _disposed = true; _generation++; _browser?.Dispose(); _browser = null; _options.Content = null;
     }
     internal static void Label(Panel panel, string text) => panel.Children.Add(new TextBlock { Text = text, Margin = new Thickness(0, 12, 0, 5), TextWrapping = TextWrapping.Wrap });
     internal static void Button(Panel panel, string label, Action action)
     {
-        var button = new Button { Content = label, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 3, 8, 3), HorizontalAlignment = HorizontalAlignment.Left };
+        var button = new Button { Content = label, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 3, 8, 3), HorizontalAlignment = HorizontalAlignment.Left };
         button.Click += (_, _) => action(); panel.Children.Add(button);
     }
 }

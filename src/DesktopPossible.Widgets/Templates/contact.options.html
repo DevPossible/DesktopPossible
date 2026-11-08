@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Contact card settings</title>
+<style>body{font:15px system-ui;color:#18243a;margin:20px}label{display:block;margin:12px 0}input{box-sizing:border-box;display:block;width:100%;padding:8px;margin-top:5px;border:1px solid #cbd5e1;border-radius:6px}</style>
+<h2>Contact card</h2><label>Name<input id="name" maxlength="200"></label><label>Email<input id="email" maxlength="200"></label><label>Phone<input id="phone" maxlength="100"></label><label>Location<input id="location" maxlength="300"></label>
+<script>const keys=['name','email','phone','location'];window.desktopWidgetOptions={load(options){for(const key of keys)document.getElementById(key).value=options[key]??''},save(){const result={};for(const key of keys)result[key]=document.getElementById(key).value.trim();if(!result.name)throw Error('Enter a contact name.');return result}};</script></html>

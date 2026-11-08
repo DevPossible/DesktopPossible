@@ -6,7 +6,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Desktop_Frames.Widgets;
 
-public enum WidgetSource { Website, Html }
+public enum WidgetSource { Website, Html, Library }
 
 public sealed class WidgetSettings
 {
@@ -16,13 +16,21 @@ public sealed class WidgetSettings
     public string Address { get; set; } = "";
     public string Html { get; set; } = "";
     public int ZoomPercent { get; set; } = 100;
-    public bool ShowToolbar { get; set; } = true;
+    public bool ShowToolbar { get; set; } // legacy field; frames no longer display browser controls
     public int RefreshSeconds { get; set; }
+    public WidgetDefinition? Definition { get; set; }
+    public JObject Options { get; set; } = new();
 
     public void Validate()
     {
         if (Version != 1) throw new ArgumentException("This widget uses an unsupported settings version.");
         if (!Enum.IsDefined(Source)) throw new ArgumentException("Choose Web address or HTML / JavaScript.");
+        if (Source == WidgetSource.Library)
+        {
+            if (Definition == null) throw new ArgumentException("Choose a widget from the library.");
+            Definition.Validate(); WidgetContract.ValidateOptions(Options);
+            if (Definition.Website && !WidgetNavigation.IsWebAddress((string?)Options["address"])) throw new ArgumentException("Enter a complete http:// or https:// web address.");
+        }
         if (Source == WidgetSource.Website && !WidgetNavigation.IsWebAddress(Address))
             throw new ArgumentException("Enter a complete http:// or https:// address without embedded credentials.");
         if (Html == null || Html.Length > MaximumHtmlLength) throw new ArgumentException("HTML must be no more than 512,000 characters.");
@@ -32,13 +40,16 @@ public sealed class WidgetSettings
     }
 
     public static WidgetSettings Read(JObject frame) => frame["Widget"]?.ToObject<WidgetSettings>() ?? new();
-    public WidgetSettings Copy() => (WidgetSettings)MemberwiseClone();
+    public WidgetSettings Copy()
+    {
+        var copy = (WidgetSettings)MemberwiseClone(); copy.Definition = Definition?.Copy(); copy.Options = (JObject)Options.DeepClone(); return copy;
+    }
     public void Apply(JObject frame, string title)
     {
         Validate();
         if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 200) throw new ArgumentException("Enter a widget name of 1–200 characters.");
         var value = frame["Widget"] as JObject ?? new JObject();
-        value.Merge(JObject.FromObject(this)); // retain fields from newer extensions
+        foreach (var property in JObject.FromObject(this).Properties()) value[property.Name] = property.Value; // retain unknown top-level fields, replace the options snapshot
         frame["Widget"] = value; frame["Title"] = title.Trim(); frame["FeatureId"] = "widgets"; frame["ItemsType"] = "WebWidget";
     }
 }

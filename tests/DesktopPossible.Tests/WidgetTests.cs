@@ -107,7 +107,7 @@ public class WidgetSettingsTests
     [Fact]
     public void DefaultSettingsAndCorruptData()
     {
-        var defaults = WidgetSettings.Read(new JObject()); defaults.ZoomPercent.ShouldBe(100); defaults.RefreshSeconds.ShouldBe(0); defaults.ShowToolbar.ShouldBeTrue();
+        var defaults = WidgetSettings.Read(new JObject()); defaults.ZoomPercent.ShouldBe(100); defaults.RefreshSeconds.ShouldBe(0); defaults.ShowToolbar.ShouldBeFalse();
         Should.Throw<Newtonsoft.Json.JsonException>(() => WidgetSettings.Read(JObject.Parse("""{"Widget":"corrupt"}""")));
     }
     [Fact]
@@ -216,27 +216,38 @@ public class WidgetViewTests
         await view.StartAsync(); second.Navigations.ShouldBe(1);
     });
     [Fact]
-    public Task EditorValidatesDraftAndPreservesFrameUntilSave() => OnSta(() =>
+    public Task EditorValidatesDraftAndPreservesFrameUntilSave() => OnSta(async () =>
     {
         var frame = new JObject { ["Title"] = "Original", ["Widget"] = JObject.FromObject(Valid()) }; string before = frame.ToString();
         int saves = 0; WidgetSettings? saved = null; string? title = null;
-        var editor = new WidgetEditor(frame, (name, settings) => { saves++; title = name; saved = settings; }, () => { });
-        editor.WidgetName.Text = " New name "; editor.Zoom.Text = "24"; editor.Save(); saves.ShouldBe(0); editor.Error.Text.ShouldContain("25");
-        editor.Zoom.Text = "abc"; editor.Save(); saves.ShouldBe(0); editor.Error.Text.ShouldContain("whole number");
-        editor.Zoom.Text = "125"; editor.Refresh.Text = "oops"; editor.Save(); saves.ShouldBe(0);
-        editor.Refresh.Text = "5"; editor.Save(); saves.ShouldBe(0);
-        editor.Refresh.Text = "20"; editor.Source.SelectedIndex = 1; editor.Html.Text = "<h1>Hello</h1>"; editor.Toolbar.IsChecked = false; editor.Save();
-        saves.ShouldBe(1); title.ShouldBe("New name"); saved!.Source.ShouldBe(WidgetSource.Html); saved.ZoomPercent.ShouldBe(125); saved.RefreshSeconds.ShouldBe(20); saved.ShowToolbar.ShouldBeFalse();
+        var browser = new FakeOptionsBrowser();
+        using var editor = new WidgetEditor(frame, (name, settings) => { saves++; title = name; saved = settings; }, () => { }, WidgetLibrary.BuiltIns(), () => browser);
+        await editor.Ready;
+        editor.WidgetName.Text = " New name "; editor.Zoom.Text = "24"; await editor.SaveAsync(); saves.ShouldBe(0); editor.Error.Text.ShouldContain("25");
+        editor.Zoom.Text = "abc"; await editor.SaveAsync(); saves.ShouldBe(0); editor.Error.Text.ShouldContain("whole number");
+        editor.Zoom.Text = "125"; editor.Refresh.Text = "oops"; await editor.SaveAsync(); saves.ShouldBe(0);
+        editor.Refresh.Text = "5"; await editor.SaveAsync(); saves.ShouldBe(0);
+        editor.Refresh.Text = "20"; await editor.SaveAsync();
+        saves.ShouldBe(1); title.ShouldBe("New name"); saved!.Source.ShouldBe(WidgetSource.Library); saved.ZoomPercent.ShouldBe(125); saved.RefreshSeconds.ShouldBe(20); saved.ShowToolbar.ShouldBeFalse();
         frame.ToString().ShouldBe(before); editor.Error.Text.ShouldBeEmpty();
-        return Task.CompletedTask;
     });
     [Fact]
-    public Task EditorHandlesCorruptSettingsAndSaveFailure() => OnSta(() =>
+    public Task EditorHandlesCorruptSettingsAndSaveFailure() => OnSta(async () =>
     {
-        var editor = new WidgetEditor(JObject.Parse("""{"Widget":"bad"}"""), (_, _) => throw new System.IO.IOException("secret"), () => { });
-        editor.Error.Text.ShouldContain("repair"); editor.Address.Text = "https://example.com"; editor.Save(); editor.Error.Text.ShouldContain("could not be saved"); editor.Error.Text.ShouldNotContain("secret");
-        return Task.CompletedTask;
+        using var editor = new WidgetEditor(JObject.Parse("""{"Widget":"bad"}"""), (_, _) => throw new System.IO.IOException("secret"), () => { }, WidgetLibrary.BuiltIns(), () => new FakeOptionsBrowser());
+        await editor.Ready; await editor.SaveAsync(); editor.Error.Text.ShouldContain("could not be saved"); editor.Error.Text.ShouldNotContain("secret");
     });
+    internal sealed class FakeOptionsBrowser : IWidgetOptionsBrowser
+    {
+        public FrameworkElement View { get; } = new Border();
+        public JObject Values = new();
+        public Task Loading = Task.CompletedTask;
+        public Task<JObject>? Reading;
+        public int Disposals;
+        public Task LoadAsync(WidgetDefinition definition, JObject options) { Values = options; return Loading; }
+        public Task<JObject> ReadAsync() => Reading ?? Task.FromResult(Values);
+        public void Dispose() => Disposals++;
+    }
     internal static Task OnSta(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

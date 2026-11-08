@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Calendar settings</title>
+<style>body{font:15px system-ui;color:#18243a;margin:20px}label{display:block;margin:20px 0}select{display:block;padding:8px;margin-top:8px;min-width:180px}p{color:#64748b}</style>
+<h2>Calendar</h2><p>A simple monthly view using your computer's date and language.</p>
+<label>First day of the week <select id="week"><option value="0">Sunday</option><option value="1">Monday</option></select></label><label><input id="today" type="checkbox" checked> Show the Today button</label>
+<script>window.desktopWidgetOptions={load(options){document.querySelector('#week').value=String(options.weekStartsOn===1?1:0);document.querySelector('#today').checked=options.showToday!==false},save(){return {weekStartsOn:Number(document.querySelector('#week').value),showToday:document.querySelector('#today').checked}}};</script></html>

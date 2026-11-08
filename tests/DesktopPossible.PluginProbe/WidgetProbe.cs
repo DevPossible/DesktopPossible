@@ -28,7 +28,7 @@ internal static class WidgetProbe
         int exitCode = 1;
         window.Loaded += async (_, _) =>
         {
-            try { await Check(plugins, results, window).WaitAsync(TimeSpan.FromSeconds(60)); File.WriteAllText(Path.Combine(results, "result.txt"), "PASS: dynamic loading, JavaScript, calculator, calendar, profile isolation/persistence, navigation filtering, frame layout, live configuration and browser disposal."); exitCode = 0; }
+            try { await Check(plugins, results, window).WaitAsync(TimeSpan.FromSeconds(60)); File.WriteAllText(Path.Combine(results, "result.txt"), "PASS: dynamic loading, browser isolation, built-in and custom widget options, parameter mounting, validation, library chooser, frame layout and disposal."); exitCode = 0; }
             catch (Exception ex) { File.WriteAllText(Path.Combine(results, "result.txt"), ex.ToString()); }
             finally { window.Close(); app.Shutdown(exitCode); }
         };
@@ -45,6 +45,11 @@ internal static class WidgetProbe
         var navigation = assembly.GetType("Desktop_Frames.Widgets.WidgetNavigation", true)!;
         string Profile(string id) => (string)navigation.GetMethod("ProfileName")!.Invoke(null, new object[] { "probe", id })!;
         object Template(string name) => templateType.GetMethod("Create")!.Invoke(null, new object[] { name })!;
+        var allDefinitions = assembly.GetType("Desktop_Frames.Widgets.WidgetLibrary", true)!.GetMethod("BuiltIns")!.Invoke(null, null)!;
+        var definitions = ((System.Collections.IEnumerable)allDefinitions).Cast<object>().ToArray();
+        object Definition(string id) => definitions.Single(d => (string)d.GetType().GetProperty("Id")!.GetValue(d)! == "builtin-" + id);
+        JObject Defaults(object definition) => (JObject)definition.GetType().GetProperty("Defaults")!.GetValue(definition)!;
+        object LibrarySettings(string id, JObject? options = null) => JsonConvert.DeserializeObject(new JObject { ["Source"] = 2, ["Definition"] = JObject.FromObject(Definition(id)), ["Options"] = options ?? Defaults(Definition(id)) }.ToString(), assembly.GetType("Desktop_Frames.Widgets.WidgetSettings", true)!)!;
         async Task<object> Open(string id)
         {
             object browser = Activator.CreateInstance(browserType, Path.Combine(results, "Data"))!;
@@ -100,6 +105,52 @@ internal static class WidgetProbe
             await Load(reopened, Template("Calculator"), "Calculator");
             if (await Script(reopened, "localStorage.getItem('probe')") != "\"kept\"") throw new Exception("Storage did not persist.");
         }
+        using (var configuration = (IDisposable)await Open("options"))
+        {
+            foreach (object definition in definitions)
+            {
+                var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                Action<string?> changed = message => { if (message == null) ready.TrySetResult(); else if (message != "Loading…") ready.TrySetException(new Exception(message)); };
+                var evt = browserType.GetEvent("StatusChanged")!; evt.AddEventHandler(configuration, changed);
+                try
+                {
+                    browserType.GetMethod("NavigateOptions")!.Invoke(configuration, new[] { definition, Defaults(definition) }); await ready.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                    var saved = await (Task<JObject>)browserType.GetMethod("ReadOptionsAsync")!.Invoke(configuration, null)!;
+                    if (!JToken.DeepEquals(saved, Defaults(definition))) throw new Exception("Widget options did not round-trip: " + definition.GetType().GetProperty("Name")!.GetValue(definition));
+                }
+                finally { evt.RemoveEventHandler(configuration, changed); }
+            }
+            await Load(configuration, LibrarySettings("calculator", JObject.Parse("""{"accent":"#ff0000","showKeyboardHelp":false}""")), "Calculator");
+            if (await Script(configuration, "document.querySelector('small').hidden") != "true") throw new Exception("Calculator settings were not mounted.");
+            if (await Script(configuration, "document.querySelector('.eq').style.backgroundColor") != "\"rgb(255, 0, 0)\"") throw new Exception("Calculator accent was not applied.");
+            await Load(configuration, LibrarySettings("contact", JObject.Parse("""{"name":"<script>alert(1)</script>","email":"test@example.com","phone":"123","location":"Here"}""")), "Contact card");
+            if (JsonConvert.DeserializeObject<string>(await Script(configuration, "document.querySelector('#name').textContent")) != "<script>alert(1)</script>" || await Script(configuration, "document.querySelector('#name script')===null") != "true") throw new Exception("Contact values were not safely mounted.");
+            await Load(configuration, LibrarySettings("calendar", JObject.Parse("""{"weekStartsOn":1,"showToday":false}""")), "Calendar");
+            if (await Script(configuration, "document.querySelector('footer').hidden") != "true") throw new Exception("Calendar settings were not mounted.");
+            var customJson = new JObject
+            {
+                ["Id"] = "probe-custom", ["Name"] = "Custom greeting", ["Category"] = "Samples",
+                ["Html"] = "<!doctype html><title>Custom greeting</title><h1></h1><script>window.desktopWidget={mount(o){document.querySelector('h1').textContent=o.message}};</script>",
+                ["OptionsHtml"] = "<!doctype html><input id='message'><script>window.desktopWidgetOptions={load(o){document.querySelector('input').value=o.message},save(){const message=document.querySelector('input').value;if(!message)throw Error('Message required.');return {message}}};</script>",
+                ["Defaults"] = new JObject { ["message"] = "Original" }
+            };
+            object custom = customJson.ToObject(definitions[0].GetType())!;
+            var readyCustom = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Action<string?> customStatus = message => { if (message == null) readyCustom.TrySetResult(); };
+            var customEvent = browserType.GetEvent("StatusChanged")!; customEvent.AddEventHandler(configuration, customStatus);
+            try { browserType.GetMethod("NavigateOptions")!.Invoke(configuration, new[] { custom, customJson["Defaults"] }); await readyCustom.Task.WaitAsync(TimeSpan.FromSeconds(15)); }
+            finally { customEvent.RemoveEventHandler(configuration, customStatus); }
+            await Script(configuration, "document.querySelector('input').value=''");
+            bool rejected = false;
+            try { await (Task<JObject>)browserType.GetMethod("ReadOptionsAsync")!.Invoke(configuration, null)!; }
+            catch (ArgumentException ex) when (ex.Message == "Message required.") { rejected = true; }
+            if (!rejected) throw new Exception("Options validation did not prevent a save.");
+            await Script(configuration, "document.querySelector('input').value='Saved through my own form'");
+            var customOptions = await (Task<JObject>)browserType.GetMethod("ReadOptionsAsync")!.Invoke(configuration, null)!;
+            object customSettings = new JObject { ["Source"] = 2, ["Definition"] = customJson, ["Options"] = customOptions }.ToObject(assembly.GetType("Desktop_Frames.Widgets.WidgetSettings", true)!)!;
+            await Load(configuration, customSettings, "Custom greeting");
+            if (JsonConvert.DeserializeObject<string>(await Script(configuration, "document.querySelector('h1').textContent")) != "Saved through my own form") throw new Exception("Custom widget did not receive its saved parameters.");
+        }
         // Exercise the production plugin host, placeholder-to-live startup and stretching in a transparent frame.
         var runtime = new FeatureRuntime(new[] { package }, new Dictionary<string, bool> { ["widgets"] = true }, _ => feature, (_, _) => { });
         typeof(PluginManager).GetField("_runtime", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, runtime); runtime.StartEnabled();
@@ -132,12 +183,26 @@ internal static class WidgetProbe
         var saveType = typeof(Action<,>).MakeGenericType(typeof(string), settingsType);
         var parameter1 = System.Linq.Expressions.Expression.Parameter(typeof(string)); var parameter2 = System.Linq.Expressions.Expression.Parameter(settingsType);
         var save = System.Linq.Expressions.Expression.Lambda(saveType, System.Linq.Expressions.Expression.Empty(), parameter1, parameter2).Compile();
-        frame["Widget"] = JObject.FromObject(Template("Calculator"));
-        var editor = (FrameworkElement)Activator.CreateInstance(editorType, frame, save, (Action)(() => { }))!;
-        editor.Width = 650; editor.Measure(new Size(650, 1000)); editor.Arrange(new Rect(0, 0, 650, editor.DesiredSize.Height)); editor.UpdateLayout();
-        var bitmap = new RenderTargetBitmap(650, (int)Math.Ceiling(editor.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(editor);
+        frame["Widget"] = JObject.FromObject(LibrarySettings("calculator"));
+        var optionsBrowserType = assembly.GetType("Desktop_Frames.Widgets.WidgetOptionsBrowser", true)!;
+        var optionsFactoryType = editorType.GetConstructors().Single().GetParameters()[4].ParameterType;
+        var optionsCreate = System.Linq.Expressions.Expression.New(optionsBrowserType.GetConstructor(new[] { typeof(string) })!, System.Linq.Expressions.Expression.Constant(Path.Combine(results, "OptionsData")));
+        var optionsFactory = System.Linq.Expressions.Expression.Lambda(optionsFactoryType, optionsCreate).Compile();
+        var editor = (FrameworkElement)Activator.CreateInstance(editorType, frame, save, (Action)(() => { }), allDefinitions, optionsFactory)!;
+        window.Width = 860; window.Height = 720; window.Content = editor;
+        await (Task)editorType.GetProperty("Ready")!.GetValue(editor)!;
+        if ((string)editorType.GetProperty("Error")!.GetValue(editor)!.GetType().GetProperty("Text")!.GetValue(editorType.GetProperty("Error")!.GetValue(editor))! != "") throw new Exception("Chooser options did not load.");
+        window.UpdateLayout();
+        var hostedOptions = editorType.GetField("_browser", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(editor)!;
+        var optionsBrowser = hostedOptions.GetType().GetField("_browser", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(hostedOptions)!;
+        var optionsView = (FrameworkElement)browserType.GetProperty("View")!.GetValue(optionsBrowser)!;
+        if (optionsView.ActualWidth < 300 || optionsView.ActualHeight < 200) throw new Exception("Options page does not fill the chooser.");
+        var optionsCore = Core(optionsBrowser); var optionsCapture = optionsCore.GetType().GetMethod("CapturePreviewAsync")!;
+        using (var png = File.Create(Path.Combine(results, "options.png")))
+            await (Task)optionsCapture.Invoke(optionsCore, new[] { Enum.ToObject(optionsCapture.GetParameters()[0].ParameterType, 0), (object)png })!;
+        var bitmap = new RenderTargetBitmap(860, 720, 96, 96, PixelFormats.Pbgra32); bitmap.Render(window);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap)); using (var png = File.Create(Path.Combine(results, "editor.png"))) encoder.Save(png);
-        window.Content = null; runtime.Stop();
+        ((IDisposable)editor).Dispose(); window.Content = null; runtime.Stop();
         foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name!.StartsWith("Microsoft.Web.WebView2")))
             if (!Path.GetFullPath(loaded.Location).StartsWith(package.Directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new Exception("Browser dependency escaped plugin folder.");
     }

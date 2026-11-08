@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using Newtonsoft.Json.Linq;
 
 namespace Desktop_Frames.Widgets;
 
@@ -25,6 +26,9 @@ public sealed class WebWidgetBrowser : IWidgetBrowser
     private string _contentDirectory = "";
     private bool _localContent;
     private bool _disposed;
+    private bool _optionsPage;
+    private string? _entryScript;
+    private ulong _navigationId;
     public FrameworkElement View => _view;
     public event Action<string?>? StatusChanged;
     public WebWidgetBrowser(string? dataRoot = null) => _dataRoot = dataRoot ?? WidgetNavigation.BrowserDataRoot;
@@ -59,14 +63,27 @@ public sealed class WebWidgetBrowser : IWidgetBrowser
         core.Settings.IsGeneralAutofillEnabled = false;
         core.NavigationStarting += (_, e) =>
         {
-            if (WidgetNavigation.CanNavigate(e.Uri, _localContent)) { StatusChanged?.Invoke("Loading…"); return; }
+            if (WidgetNavigation.CanNavigate(e.Uri, _localContent) && (!_optionsPage || e.Uri == WidgetNavigation.LocalAddress)) { _navigationId = e.NavigationId; StatusChanged?.Invoke("Loading…"); return; }
             e.Cancel = true; StatusChanged?.Invoke("This widget can open web addresses only.");
         };
-        core.NavigationCompleted += (_, e) => StatusChanged?.Invoke(e.IsSuccess ? null : "Page could not load (" + e.WebErrorStatus + "). Use Reload to try again.");
+        core.NavigationCompleted += async (_, e) =>
+        {
+            if (_disposed || e.NavigationId != _navigationId) return;
+            if (!e.IsSuccess) { StatusChanged?.Invoke("Page could not load (" + e.WebErrorStatus + "). Use Reload to try again."); return; }
+            try
+            {
+                if (_entryScript != null && core.Source == WidgetNavigation.LocalAddress) WidgetContract.ReadResult(await core.ExecuteScriptAsync(_entryScript));
+                if (!_disposed && e.NavigationId == _navigationId) StatusChanged?.Invoke(null);
+            }
+            catch (Exception ex)
+            {
+                if (!_disposed && e.NavigationId == _navigationId) StatusChanged?.Invoke(ex is ArgumentException ? ex.Message : "The widget could not initialize its settings.");
+            }
+        };
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            if (e.IsUserInitiated && WidgetNavigation.IsWebAddress(e.Uri)) core.Navigate(e.Uri);
+            if (!_optionsPage && e.IsUserInitiated && WidgetNavigation.IsWebAddress(e.Uri)) core.Navigate(e.Uri);
             else StatusChanged?.Invoke("Popup blocked. Open the page directly in this widget.");
         };
         core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; e.SavesInProfile = false; StatusChanged?.Invoke("This site requested a permission that desktop widgets do not grant."); };
@@ -79,17 +96,40 @@ public sealed class WebWidgetBrowser : IWidgetBrowser
     {
         if (_disposed || _view.CoreWebView2 == null) return;
         settings.Validate(); _view.ZoomFactor = settings.ZoomPercent / 100d;
+        _optionsPage = false; _entryScript = null; _navigationId = 0;
+        bool library = settings.Source == WidgetSource.Library;
+        if (library && !settings.Definition!.Website) _entryScript = WidgetContract.LoadScript(settings.Options, false);
+        string html = library ? settings.Definition!.Html : settings.Html;
+        string address = library ? (string?)settings.Options["address"] ?? "" : settings.Address;
+        ShowDocument(library ? !settings.Definition!.Website : settings.Source == WidgetSource.Html, html, address);
+    }
+    public void NavigateOptions(WidgetDefinition definition, JObject options)
+    {
+        if (_disposed || _view.CoreWebView2 == null) throw new InvalidOperationException("The widget options browser is not ready.");
+        definition.Validate(); WidgetContract.ValidateOptions(options);
+        _optionsPage = true; _navigationId = 0; _entryScript = WidgetContract.LoadScript(options, true);
+        ShowDocument(true, definition.OptionsHtml, "");
+    }
+    public async Task<JObject> ReadOptionsAsync()
+    {
+        if (_disposed || !_optionsPage || _view.CoreWebView2?.Source != WidgetNavigation.LocalAddress) throw new InvalidOperationException("The widget options page is not ready.");
+        var result = WidgetContract.ReadResult(await _view.CoreWebView2.ExecuteScriptAsync(WidgetContract.SaveScript));
+        var options = result["options"] as JObject ?? throw new ArgumentException("The widget must return a settings object.");
+        WidgetContract.ValidateOptions(options); return options;
+    }
+    private void ShowDocument(bool local, string html, string address)
+    {
         var core = _view.CoreWebView2;
-        _localContent = settings.Source == WidgetSource.Html;
+        _localContent = local;
         core.ClearVirtualHostNameToFolderMapping(WidgetNavigation.LocalHost);
         if (_localContent)
         {
             Directory.CreateDirectory(_contentDirectory);
-            AtomicFile.WriteAllText(Path.Combine(_contentDirectory, "index.html"), settings.Html);
+            AtomicFile.WriteAllText(Path.Combine(_contentDirectory, "index.html"), html);
             core.SetVirtualHostNameToFolderMapping(WidgetNavigation.LocalHost, _contentDirectory, CoreWebView2HostResourceAccessKind.Deny);
             core.Navigate(WidgetNavigation.LocalAddress);
         }
-        else core.Navigate(settings.Address.Trim());
+        else core.Navigate(address.Trim());
     }
     public void Reload() => BrowserAction(() => _view.CoreWebView2?.Reload());
     public void Back() => BrowserAction(() => { if (_view.CoreWebView2?.CanGoBack == true) _view.CoreWebView2.GoBack(); });
