@@ -223,6 +223,8 @@ namespace Desktop_Frames
                     // Keep the idle memory footprint low: trim the working set after startup
                     // and periodically thereafter.
                     MemoryOptimizer.Start();
+                    if (!isDrawStartup)
+                        Dispatcher.BeginInvoke(new Action(WhatsNew.HandleStartup), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
                     // --- Registry trigger channel reader ---
                     // A second launch (single-instance loser, or the desktop context menu's

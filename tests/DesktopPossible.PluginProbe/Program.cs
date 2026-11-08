@@ -17,6 +17,7 @@ internal static class Program
     {
         try
         {
+            if (args.Length == 2 && args[0] == "whatsnew") return WhatsNewProbe.Run(args[1]);
             if (args.Length == 3 && args[0] == "widgets") return WidgetProbe.Run(args[1], args[2]);
             if (args.Length != 2 || args[0] is not ("disabled" or "enabled")) throw new ArgumentException("Usage: PluginProbe disabled|enabled <Plugins directory> OR widgets <Plugins directory> <results directory>");
             var packages = FeatureCatalog.Discover(Path.GetFullPath(args[1]));

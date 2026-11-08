@@ -33,6 +33,8 @@ DesktopPossible creates **virtual frames** on your desktop, letting you group an
 
 Everything below was added in this fork and is not in Desktop Frames +.
 
+- **What's New:** the full bundled changelog in an offline dialog, available from About and shown once after updates by default. Toggle automatic display in General or in the dialog. See [What's New](docs/whats-new.md).
+
 - **Desktop Widgets plugin:** choose Calculator, Calendar, Contact card, Map or Web page from a library, then configure it through its own settings form. Frames show self-contained controls without browser navigation chrome. Add custom widgets and their options pages to the library. Enable **Desktop Widgets** in **Options → Plugins/Features**; see the [widget guide](docs/desktop-widgets.md). Requires the WebView2 Runtime.
 
 - **Hardware monitoring:** shared CPU, memory, thermal, fan, and other sensor monitors with independent 1–3600 second intervals; number, bar, gauge, and history displays; configurable visual, popup, sound, Pushbullet, and process alerts. In-memory history retains eight hours of detailed samples plus seven days of hourly summaries. Configure it in **Options → Monitoring**; see the [monitoring guide](docs/hardware-monitoring.md).

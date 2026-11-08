@@ -58,6 +58,9 @@
         <!-- Tells the app it is installed (data goes to %LocalAppData%), see AppPaths.cs. -->
         <File Source="$(RepoRoot)\installer\DesktopPossible.installed" />
       </Component>
+      <Component Id="ReleaseChangelog">
+        <File Source="$(PublishDir)\CHANGELOG.md" />
+      </Component>
       <Files Include="$(PublishDir)\Plugins\**" Directory="INSTALLFOLDER" Subdirectory="Plugins">
         <Exclude Files="**\*.pdb" />
       </Files>

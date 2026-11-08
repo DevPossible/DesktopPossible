@@ -337,6 +337,7 @@ namespace Desktop_Frames
             StackPanel c = new StackPanel();
             CreateSectionHeader(c, "Startup", _userAccentColor);
             CreateCheckBox(c, "Start with Windows", "StartWithWindows", TrayManager.IsStartWithWindows);
+            c.Children.Add(new WhatsNewPreferenceCheckBox());
             CreateSectionHeader(c, "Selections", _userAccentColor);
             CreateCheckBox(c, "Single Click to Launch", "SingleClickToLaunch", SettingsManager.SingleClickToLaunch);
             CreateCheckBox(c, "Snap frames to other frames and screen edges", "EnableSnapNearFrames", SettingsManager.IsSnapEnabled);

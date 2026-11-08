@@ -37,6 +37,8 @@
 
 	<ItemGroup>
 		<Content Include="Resources\logo2.ico" />
+		<EmbeddedResource Include="../../CHANGELOG.md" LogicalName="DesktopPossible.CHANGELOG.md" />
+		<Content Include="../../CHANGELOG.md" Link="CHANGELOG.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
 	</ItemGroup>
 
 	<ItemGroup>

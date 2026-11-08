@@ -15,6 +15,10 @@ DesktopPossible is a powerful desktop organization tool that creates virtual "Fr
 
 ## Getting Started
 
+### What's New after updates
+
+The complete bundled changelog is available from **About → What's New…**. It opens once on the first normal launch of a new version by default. Change **Show What's New on first run after an update** in General or at the bottom of the dialog. See [What's New](whats-new.md).
+
 ### System Requirements
 
 - Windows 10 or Windows 11

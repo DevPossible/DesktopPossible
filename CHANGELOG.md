@@ -14,6 +14,14 @@ release history is preserved in
 
 ### Added
 
+- What's New dialog with the complete bundled changelog, available from About and shown once
+  when a new version starts. Its shared General/dialog preference defaults to enabled.
+- Optional hardware monitoring with thermal status ranges, independent sampling intervals,
+  charts, alerts, Pushbullet and optional elevated sensor access. Optional features are managed
+  in Plugins/Features and each gets its own Options page.
+- Per-frame title bar modes (Show, Show on hover, Hide), text-frame renaming, and border thickness
+  from 0 to 99; a zero border hides the resize grip and disables sizing.
+
 - Optional Desktop Widgets plugin: a library chooser with self-contained Calculator, Calendar,
   Contact card, Map and Web page controls; widget-owned options pages and a documented settings
   contract; custom library packages, isolated browser sessions, and its own Options page.
