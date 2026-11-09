@@ -78,79 +78,10 @@ namespace Desktop_Frames
             {
                 _userAccentColor = Utility.GetColorFromName(SettingsManager.SelectedColor);
 
-                _optionsWindow = new Window
-                {
-                    Title = "DesktopPossible Options",
-                    Width = 800,
-                    Height = 850,
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                    ResizeMode = ResizeMode.NoResize,
-                    WindowStyle = WindowStyle.None,
-                    Background = new SolidColorBrush(Color.FromRgb(248, 249, 250)),
-                    AllowsTransparency = true
-                };
-
-                if (DialogIconCache.AppIcon != null) _optionsWindow.Icon = DialogIconCache.AppIcon;
-
-                Border mainBorder = new Border
-                {
-                    Background = Brushes.White,
-                    Margin = new Thickness(8),
-                    Effect = new DropShadowEffect { Color = Colors.Black, Direction = 270, ShadowDepth = 2, BlurRadius = 10, Opacity = 0.2 }
-                };
-
-                Grid mainGrid = new Grid();
-                mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) }); // Header
-                mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Content
-
-                // Header
-                Border headerBorder = new Border { Background = new SolidColorBrush(_userAccentColor), Height = 40 };
-                Grid.SetRow(headerBorder, 0);
-
-                Grid headerGrid = new Grid();
-                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
-
-                TextBlock titleBlock = new TextBlock
-                {
-                    Text = "Options",
-                    FontFamily = new FontFamily("Segoe UI"),
-                    FontSize = 16,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(20, 0, 0, 0)
-                };
-
-                Button closeButton = new Button
-                {
-                    Content = "✕",
-                    Width = 32,
-                    Height = 32,
-                    Foreground = Brushes.White,
-                    Background = Brushes.Transparent,
-                    BorderThickness = new Thickness(0),
-                    Cursor = Cursors.Hand
-                };
-                closeButton.Click += (s, e) => _optionsWindow.Close();
-
-                // Unobtrusive update notice: a link in the header, only when a newer release exists.
-                // Added after the title so it is on top: the title TextBlock fills the cell and
-                // would otherwise swallow the clicks.
-                TextBlock updateLink = CreateUpdateLink();
-
-                Grid.SetColumn(titleBlock, 0); headerGrid.Children.Add(titleBlock);
-                Grid.SetColumn(updateLink, 0); headerGrid.Children.Add(updateLink);
-                Grid.SetColumn(closeButton, 1); headerGrid.Children.Add(closeButton);
-                headerBorder.Child = headerGrid;
-                headerBorder.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) _optionsWindow.DragMove(); };
-
+                _optionsWindow = OptionsAppearance.CreateOptionsWindow(CreateUpdateLink());
+                Grid mainGrid = (Grid)_optionsWindow.Content;
                 CreateTabContent(mainGrid);
                 WireApplyOnChange();
-
-                mainGrid.Children.Add(headerBorder);
-                mainBorder.Child = mainGrid;
-                _optionsWindow.Content = mainBorder;
                 _optionsWindow.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Escape) _optionsWindow.Close(); };
                 // Drop the static references once the dialog is gone so the whole visual tree
                 // (and everything its controls capture) can be collected.
@@ -191,7 +122,7 @@ namespace Desktop_Frames
             {
                 FontFamily = new FontFamily("Segoe UI"),
                 FontSize = 12,
-                Foreground = Brushes.White,
+                Foreground = OptionsAppearance.Brush("OptionsAccent"),
                 TextDecorations = TextDecorations.Underline,
                 Cursor = Cursors.Hand,
                 HorizontalAlignment = HorizontalAlignment.Right,
@@ -227,13 +158,13 @@ namespace Desktop_Frames
         private static void CreateTabContent(Grid mainGrid)
         {
             Grid contentGrid = new Grid();
-            contentGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
+            contentGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(212) });
             contentGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             Grid.SetRow(contentGrid, 1);
 
-            StackPanel tabPanel = new StackPanel { Background = new SolidColorBrush(Color.FromRgb(240, 240, 240)), Margin = new Thickness(0, 20, 0, 0) };
+            StackPanel tabPanel = new StackPanel { Margin = new Thickness(10, 14, 8, 20) };
             _navigationPanel = tabPanel; _featurePages.Clear();
-            Border contentBorder = new Border { Background = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(218, 220, 224)), BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(20), Margin = new Thickness(0, 20, 0, 0) };
+            Border contentBorder = new Border { Background = OptionsAppearance.Brush("OptionsCanvas") };
 
             _tabControl = new TabControl { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
             var template = new ControlTemplate(typeof(TabControl));
@@ -250,6 +181,7 @@ namespace Desktop_Frames
             CreateLookDeeperTab();
             CreateTextFramesTab();
             _tabControl.Items.Add(new TabItem { Content = new ScrollViewer { Content = new PluginsSetupControl(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+            PrepareBuiltInPages();
 
             _tabControl.SelectedIndex = _lastSelectedTabIndex;
             CreateTabButton(tabPanel, "General", 0, _lastSelectedTabIndex == 0);
@@ -268,7 +200,7 @@ namespace Desktop_Frames
             if (_requestedFeature != null) SelectRequestedFeature();
 
             contentBorder.Child = _tabControl;
-            var navigationScroll = new ScrollViewer { Content = tabPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            var navigationScroll = new ScrollViewer { Content = tabPanel, Background = new SolidColorBrush(Color.FromRgb(33, 59, 68)), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
             Grid.SetColumn(navigationScroll, 0); contentGrid.Children.Add(navigationScroll);
             Grid.SetColumn(contentBorder, 1); contentGrid.Children.Add(contentBorder);
             mainGrid.Children.Add(contentGrid);
@@ -289,37 +221,80 @@ namespace Desktop_Frames
 
         private static void CreateTabButton(StackPanel parent, string title, int tabIndex, bool isSelected)
         {
+            var layout = new FrameworkElementFactory(typeof(Grid));
+            var glyph = new FrameworkElementFactory(typeof(TextBlock));
+            glyph.SetValue(TextBlock.TextProperty, NavigationGlyph(title)); glyph.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe MDL2 Assets"));
+            glyph.SetValue(TextBlock.FontSizeProperty, 16.0); glyph.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            layout.AppendChild(glyph);
             var caption = new FrameworkElementFactory(typeof(TextBlock));
             caption.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding());
             caption.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+            caption.SetValue(FrameworkElement.MarginProperty, new Thickness(28, 0, 0, 0)); layout.AppendChild(caption);
             Button tabButton = new Button
             {
                 Content = title,
-                ContentTemplate = new DataTemplate { VisualTree = caption },
+                ContentTemplate = new DataTemplate { VisualTree = layout },
+                Style = (Style)OptionsAppearance.Resources["OptionsNavigationButton"],
                 ToolTip = title,
                 MinHeight = 40,
                 FontFamily = new FontFamily("Segoe UI"),
                 FontSize = 14,
-                FontWeight = FontWeights.Bold,
+                FontWeight = FontWeights.Normal,
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(20, 10, 12, 10),
-                Margin = new Thickness(0, 0, 0, 2)
+                Padding = new Thickness(12, 12, 10, 12),
+                Margin = new Thickness(0, tabIndex == 8 ? 18 : 0, 0, 3)
             };
             SetTabButtonColors(tabButton, title, isSelected);
             tabButton.Click += (s, e) => SelectTab(tabIndex, tabButton);
-            tabButton.MouseEnter += (s, e) => { if (_tabControl.SelectedIndex != tabIndex) SetTabButtonColors(tabButton, title, false, true); };
-            tabButton.MouseLeave += (s, e) => { if (_tabControl.SelectedIndex != tabIndex) SetTabButtonColors(tabButton, title, false, false); };
+            tabButton.MouseEnter += (s, e) => { if (_tabControl?.SelectedIndex != tabIndex) SetTabButtonColors(tabButton, title, false, true); };
+            tabButton.MouseLeave += (s, e) => { if (_tabControl?.SelectedIndex != tabIndex) SetTabButtonColors(tabButton, title, false, false); };
             parent.Children.Add(tabButton);
         }
 
         private static void SetTabButtonColors(Button button, string title, bool isSelected, bool isHover = false)
         {
-            Color activeColor = title switch { "Style & FX" => ColorStyle, "Tools" => ColorTools, "Profiles" => ColorProfiles, "Hotkeys" => ColorHotkeys, "Smart Desktop" => ColorSmartDesktop, "Look Deeper" => ColorLookDeeper, "Text Frames" => ColorTextFrames, _ => _userAccentColor };
-            if (isSelected) { button.Background = new SolidColorBrush(activeColor); button.Foreground = Brushes.White; }
-            else if (isHover) { button.Background = new SolidColorBrush(Color.FromRgb((byte)(activeColor.R + 40), (byte)(activeColor.G + 40), (byte)(activeColor.B + 40))); button.Foreground = Brushes.White; }
-            else { button.Background = new SolidColorBrush(Color.FromRgb(200, 200, 200)); button.Foreground = new SolidColorBrush(Color.FromRgb(60, 60, 60)); }
+            button.SetValue(System.Windows.Controls.Primitives.Selector.IsSelectedProperty, isSelected);
+            button.Background = isSelected ? new SolidColorBrush(Color.FromRgb(54, 83, 92)) : isHover ? new SolidColorBrush(Color.FromRgb(43, 71, 80)) : Brushes.Transparent;
+            button.Foreground = isSelected ? Brushes.White : new SolidColorBrush(Color.FromRgb(206, 222, 225));
+            button.FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+
+        private static string NavigationGlyph(string title) => title switch
+        {
+            "General" => "\uE713",
+            "Style & FX" or "Themes & Backgrounds" => "\uE790",
+            "Tools" => "\uE90F",
+            "Profiles" => "\uE77B",
+            "Hotkeys" => "\uE765",
+            "Smart Desktop" => "\uE7F4",
+            "Look Deeper" => "\uE9D9",
+            "Text Frames" => "\uE8D2",
+            "Monitoring" => "\uE9D9",
+            "Desktop Widgets" => "\uE80A",
+            "Sticky Notes" => "\uE70B",
+            "Screen Capture" => "\uE722",
+            "Windows Tweaks" => "\uE713",
+            _ => "\uEA86"
+        };
+
+        private static void PrepareBuiltInPages()
+        {
+            string[] titles = { "General", "Style & FX", "Tools", "Profiles", "Hotkeys", "Smart Desktop", "Look Deeper", "Text Frames" };
+            string[] descriptions = { "Make DesktopPossible fit the way you work.", "Fine-tune your frames, motion and desktop appearance.", "Protect your setup and keep your desktop in order.", "A workspace for every part of your day.", "Keep your most-used actions within reach.", "Choose how your desktop stays organized.", "Inspect activity and choose what gets recorded.", "Put useful information directly on your desktop." };
+            for (int i = 0; i < titles.Length; i++)
+            {
+                var tab = (TabItem)_tabControl.Items[i];
+                if (tab.Content is ScrollViewer scroll && scroll.Content is StackPanel panel)
+                {
+                    panel.Margin = new Thickness(28);
+                    panel.Children.Insert(0, new TextBlock { Text = titles[i], FontSize = 30, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+                    panel.Children.Insert(1, new TextBlock { Text = descriptions[i], Foreground = FeatureUi.Muted, FontSize = 14, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) });
+                    scroll.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+                }
+                else if (tab.Content is FrameworkElement element) element.Margin = new Thickness(28);
+            }
         }
 
         private static void SelectTab(int tabIndex, Button selectedButton)
@@ -342,7 +317,7 @@ namespace Desktop_Frames
             StackPanel c = new StackPanel();
             CreateSectionHeader(c, "Startup", _userAccentColor);
             CreateCheckBox(c, "Start with Windows", "StartWithWindows", TrayManager.IsStartWithWindows);
-            c.Children.Add(new WhatsNewPreferenceCheckBox());
+            var whatsNewPreference = new WhatsNewPreferenceCheckBox(); OptionsAppearance.Switch(whatsNewPreference); whatsNewPreference.Margin = new Thickness(0); c.Children.Add(whatsNewPreference);
             CreateSectionHeader(c, "Selections", _userAccentColor);
             CreateCheckBox(c, "Single Click to Launch", "SingleClickToLaunch", SettingsManager.SingleClickToLaunch);
             CreateCheckBox(c, "Snap frames to other frames and screen edges", "EnableSnapNearFrames", SettingsManager.IsSnapEnabled);
@@ -364,7 +339,8 @@ namespace Desktop_Frames
             // on a desktop named "Work"; unmatched desktops fall back to Default).
             CheckBox vdAutoCb = CreateCheckBoxReturn(c, "Automatically Switch Profiles with Virtual Desktop", "EnableVirtualDesktopAutomation", SettingsManager.EnableVirtualDesktopAutomation);
             // Use Click event to ensure it only fires on user interaction, then SaveSettings immediately
-            vdAutoCb.Click += (s, e) => {
+            vdAutoCb.Click += (s, e) =>
+            {
                 bool isChecked = vdAutoCb.IsChecked == true;
                 SettingsManager.EnableVirtualDesktopAutomation = isChecked;
                 SettingsManager.SaveSettings(); // Force write to JSON immediately
@@ -426,7 +402,7 @@ namespace Desktop_Frames
             imgModeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var imgLbl = new TextBlock { Text = "When adding images to an Image frame:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
             Grid.SetColumn(imgLbl, 0);
-            var imgCmb = new ComboBox { Name = "ImageDropModeComboBox", Width = 150, HorizontalAlignment = HorizontalAlignment.Left, Height = 25, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            var imgCmb = new ComboBox { Name = "ImageDropModeComboBox", Width = 150, HorizontalAlignment = HorizontalAlignment.Left, Height = 34, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
             imgCmb.Items.Add(new ComboBoxItem { Content = "Copy into frame", Tag = "Copy" });
             imgCmb.Items.Add(new ComboBoxItem { Content = "Link to original", Tag = "Reference" });
             imgCmb.Items.Add(new ComboBoxItem { Content = "Ask each time", Tag = "Ask" });
@@ -552,9 +528,9 @@ namespace Desktop_Frames
         {
             TabItem t = new TabItem();
             StackPanel c = new StackPanel();
-            CreateSectionHeader(c, "Tools", ColorTools);
+            CreateSectionHeader(c, "Backup & restore", ColorTools);
 
-            Grid g = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+            Grid g = new Grid { Margin = new Thickness(0, 10, 0, 16) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(15) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
@@ -581,12 +557,12 @@ namespace Desktop_Frames
             backupCfg.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             TextBlock lblCount = new TextBlock { Text = "Keep last automatic backups:", FontFamily = new FontFamily("Segoe UI"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) };
-            TextBox tbCount = new TextBox { Name = "MaxBackupCountBox", Text = SettingsManager.MaxBackupCount.ToString(), Height = 24, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) };
+            TextBox tbCount = new TextBox { Name = "MaxBackupCountBox", Text = SettingsManager.MaxBackupCount.ToString(), Height = 34, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) };
             Grid.SetRow(lblCount, 0); Grid.SetColumn(lblCount, 0);
             Grid.SetRow(tbCount, 0); Grid.SetColumn(tbCount, 1);
 
             TextBlock lblSize = new TextBlock { Text = "Max backup size (MB):", FontFamily = new FontFamily("Segoe UI"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
-            TextBox tbSize = new TextBox { Name = "MaxBackupSizeBox", Text = SettingsManager.MaxBackupSizeMB.ToString(), Height = 24, VerticalContentAlignment = VerticalAlignment.Center };
+            TextBox tbSize = new TextBox { Name = "MaxBackupSizeBox", Text = SettingsManager.MaxBackupSizeMB.ToString(), Height = 34, VerticalContentAlignment = VerticalAlignment.Center };
             Grid.SetRow(lblSize, 1); Grid.SetColumn(lblSize, 0);
             Grid.SetRow(tbSize, 1); Grid.SetColumn(tbSize, 1);
 
@@ -675,7 +651,7 @@ namespace Desktop_Frames
             rs.Children.Add(r1); rs.Children.Add(r2);
             c.Children.Add(rs);
 
-            t.Content = c;
+            t.Content = new ScrollViewer { Content = c, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _tabControl.Items.Add(t);
         }
 
@@ -691,7 +667,8 @@ namespace Desktop_Frames
             c.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
             StackPanel headerPanel = new StackPanel();
-            CreateSectionHeader(headerPanel, "Profile Management", ColorProfiles);
+            headerPanel.Children.Add(new TextBlock { Text = "Profiles", FontSize = 30, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+            headerPanel.Children.Add(FeatureUi.Text("A workspace for every part of your day.", 14, FeatureUi.Muted));
 
             // File safety: move the files stored inside frames (any profile) back to the Desktop.
             Button btnEmptyFrames = new Button
@@ -782,7 +759,7 @@ namespace Desktop_Frames
             TextBlock lbl = new TextBlock { Text = label, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(lbl, 0); g.Children.Add(lbl);
 
-            StackPanel spMods = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            WrapPanel spMods = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
             string curModLower = (currentMod ?? "").ToLower();
 
@@ -799,7 +776,7 @@ namespace Desktop_Frames
             if (hasKeySelector)
             {
                 spMods.Children.Add(new TextBlock { Text = "+", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-                ComboBox cmb = new ComboBox { Name = namePrefix + "Key", Width = 100, VerticalAlignment = VerticalAlignment.Center };
+                ComboBox cmb = new ComboBox { Name = namePrefix + "Key", Width = 136, MinHeight = 34, VerticalAlignment = VerticalAlignment.Center };
                 foreach (var kvp in AvailableKeys)
                 {
                     ComboBoxItem item = new ComboBoxItem { Content = kvp.Key, Tag = kvp.Value };
@@ -944,7 +921,9 @@ namespace Desktop_Frames
                 Text = "Text frames paint live system information over your wallpaper (like BGInfo): a template with " +
                        "{tokens}, your choice of font, colour and draw mode, refreshed on a timer. They sit beneath every " +
                        "other frame and ignore the mouse. To move or resize one, turn on \"Edit Frames Mode\" in the tray menu.",
-                TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray, FontStyle = FontStyles.Italic,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brushes.Gray,
+                FontStyle = FontStyles.Italic,
                 Margin = new Thickness(15, 0, 15, 12)
             });
 
@@ -1017,11 +996,12 @@ namespace Desktop_Frames
             CreateSectionHeader(c, "Log", ColorLookDeeper);
             CheckBox logCb = CreateCheckBoxReturn(c, "Enable logging", "EnableLogging", SettingsManager.IsLogEnabled);
             // Use Click event to ensure it only fires on user interaction, then SaveSettings immediately
-            logCb.Click += (s, e) => {
+            logCb.Click += (s, e) =>
+            {
                 SettingsManager.IsLogEnabled = logCb.IsChecked == true;
                 SettingsManager.SaveSettings(); // Force write to JSON immediately
             };
-            Button b = CreateStyledButton("Open Log", ColorLookDeeper); b.Width = 100; b.Height = 25; b.HorizontalAlignment = HorizontalAlignment.Left;
+            Button b = CreateStyledButton("Open Log", ColorLookDeeper); b.Width = 100; b.Height = 36; b.HorizontalAlignment = HorizontalAlignment.Left;
             b.Click += (s, e) => OpenLogFile();
             c.Children.Add(b);
 
@@ -1037,23 +1017,27 @@ namespace Desktop_Frames
         }
 
         // --- Helpers ---
-        private static void CreateSectionHeader(StackPanel p, string t, Color c) => p.Children.Add(new TextBlock { Text = t, FontFamily = new FontFamily("Segoe UI"), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(c), Margin = new Thickness(0, 10, 0, 15) });
-        private static void CreateCheckBox(StackPanel p, string t, string n, bool c) => p.Children.Add(new CheckBox { Name = n, Content = t, IsChecked = c, FontFamily = new FontFamily("Segoe UI"), FontSize = 13, Margin = new Thickness(15, 8, 0, 8) });
-        private static CheckBox CreateCheckBoxReturn(StackPanel p, string t, string n, bool c) { var cb = new CheckBox { Name = n, Content = t, IsChecked = c, FontFamily = new FontFamily("Segoe UI"), FontSize = 13, Margin = new Thickness(15, 8, 0, 8) }; p.Children.Add(cb); return cb; }
+        private static void CreateSectionHeader(StackPanel p, string t, Color c) => p.Children.Add(new TextBlock { Text = t, FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = FeatureUi.Ink, Margin = new Thickness(0, 22, 0, 10) });
+        private static void CreateCheckBox(StackPanel p, string t, string n, bool c) => CreateCheckBoxReturn(p, t, n, c);
+        private static CheckBox CreateCheckBoxReturn(StackPanel p, string t, string n, bool c)
+        {
+            var cb = new CheckBox { Name = n, Content = t, IsChecked = c, FontSize = 13, Margin = new Thickness(0) };
+            OptionsAppearance.Switch(cb); p.Children.Add(cb); return cb;
+        }
 
         // FIX: Added 'max' parameter (defaulting to 100) to fix the Tint sliders while supporting AutoHideTime
         private static void CreateSliderControl(StackPanel p, string l, string n, int v, int max = 100, int min = 1)
         {
-            Grid g = new Grid { Margin = new Thickness(15, 5, 0, 5) };
+            Grid g = new Grid { Margin = new Thickness(14, 10, 14, 10) };
 
             // --- UI FIX: Increased to 205px to bump the sliders and "Effect" label to the right, adding a nice gap ---
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(205) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
             // Slightly widened the third column from 50 to 65 to comfortably fit the NumericTextBox without clipping
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(65) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
 
             // UI FIX: Changed HorizontalAlignment to Left so labels sit flush on the left margin
-            TextBlock lbl = new TextBlock { Text = l, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 10, 0) };
+            TextBlock lbl = new TextBlock { Text = l, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 10, 0) };
             Slider sl = new Slider { Name = n, Minimum = min, Maximum = max, Value = v, TickFrequency = 1, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
 
             // --- TRIAL: Replaced TextBlock with interconnected NumericTextBox for micro-adjustments ---
@@ -1062,8 +1046,8 @@ namespace Desktop_Frames
                 Minimum = min,
                 Maximum = max,
                 Value = v,
-                Width = 55, // Exactly half of the standard width used in CustomizeFrameForm, plus a tiny bit for 3-digit numbers
-                Height = 20, // Strict compact height to preserve the original line spacing and avoid blowing up vertical space
+                Width = 74,
+                Height = 32,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(10, 0, 0, 0)
             };
@@ -1121,16 +1105,15 @@ namespace Desktop_Frames
         {
             Grid g = new Grid { Margin = new Thickness(15, 10, 0, 10) };
 
-            // --- UI FIX: Hardcode total to 205px (45 + 160) to match the sliders. 
-            // The 160px column holds a 140px dropdown, leaving exactly a 20px gap before "Effect" ---
+            // Leave a clear gap between the two settings and enough room for each dropdown.
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(45) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
 
             TextBlock lblColor = new TextBlock { Text = "Color", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 10, 0) };
             // Constrain Width to 140 and Left-align so it doesn't stretch to fill the 160px column, creating the gap automatically
-            ComboBox cbColor = new ComboBox { Name = "ColorComboBox", Width = 140, HorizontalAlignment = HorizontalAlignment.Left, Height = 25, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            ComboBox cbColor = new ComboBox { Name = "ColorComboBox", Width = 140, HorizontalAlignment = HorizontalAlignment.Left, Height = 34, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
             foreach (string c in new[] { "Gray", "Black", "White", "Beige", "Green", "Purple", "Fuchsia", "Yellow", "Orange", "Red", "Blue", "Bismark", "Transparent" }) cbColor.Items.Add(c);
             cbColor.SelectedItem = SettingsManager.SelectedColor;
 
@@ -1141,7 +1124,7 @@ namespace Desktop_Frames
 
             // UI FIX: Starts perfectly flush at the new 205px mark
             TextBlock lblEffect = new TextBlock { Text = "Effect", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 10, 0) };
-            ComboBox cbEffect = new ComboBox { Name = "LaunchEffectComboBox", Width = 140, HorizontalAlignment = HorizontalAlignment.Left, Height = 25, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            ComboBox cbEffect = new ComboBox { Name = "LaunchEffectComboBox", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, Height = 34, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
             foreach (string e in new[] { "Zoom", "Bounce", "FadeOut", "SlideUp", "Rotate", "Agitate", "GrowAndFly", "Pulse", "Elastic", "Flip3D", "Spiral", "Shockwave", "Matrix", "Supernova", "Teleport" }) cbEffect.Items.Add(e);
             cbEffect.SelectedIndex = (int)SettingsManager.LaunchEffect;
 
@@ -1153,7 +1136,15 @@ namespace Desktop_Frames
             p.Children.Add(g);
         }
 
-        private static Button CreateStyledButton(string t, Color c) => new Button { Content = t, FontFamily = new FontFamily("Segoe UI"), FontSize = 13, FontWeight = FontWeights.Bold, Background = new SolidColorBrush(c), Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+        private static Button CreateStyledButton(string t, Color c) => new Button
+        {
+            Content = t,
+            FontSize = 13,
+            Style = (Style)OptionsAppearance.Resources[t is "Clear All Data" or "Remove" ? "OptionsDangerButton" : t is "Backup" or "Add Text Frame" ? "OptionsPrimaryButton" : typeof(Button)],
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
 
         private static void CreateLogLevelComboBox(StackPanel p)
         {
@@ -1161,7 +1152,7 @@ namespace Desktop_Frames
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
             g.Children.Add(new TextBlock { Text = "Minimum Log Level", FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
-            ComboBox cb = new ComboBox { Name = "LogLevelComboBox", Height = 25, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            ComboBox cb = new ComboBox { Name = "LogLevelComboBox", Height = 34, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
             foreach (var l in new[] { "Debug", "Info", "Warn", "Error" }) cb.Items.Add(l);
             cb.SelectedItem = SettingsManager.MinLogLevel.ToString();
             Grid.SetColumn(cb, 1); g.Children.Add(cb); p.Children.Add(g);
@@ -1334,7 +1325,7 @@ namespace Desktop_Frames
                 }
 
                 // 3. Tools
-                var toolsContent = (StackPanel)((TabItem)_tabControl.Items[2]).Content;
+                var toolsContent = (StackPanel)((ScrollViewer)((TabItem)_tabControl.Items[2]).Content).Content;
                 foreach (var child in toolsContent.Children)
                 {
                     if (child is CheckBox cb && cb.Name == "EnableAutoBackup") SettingsManager.EnableAutoBackup = cb.IsChecked == true;
@@ -1360,7 +1351,7 @@ namespace Desktop_Frames
                         if (hotkeyCb.Name == "EnableProfileHotkeys" && SettingsManager.EnableProfileHotkeys != (hotkeyCb.IsChecked == true)) { SettingsManager.EnableProfileHotkeys = hotkeyCb.IsChecked == true; hotkeysChanged = true; }
                     }
 
-                    if (child is Grid g && g.Children.Count > 1 && g.Children[1] is StackPanel spMods)
+                    if (child is Grid g && g.Children.Count > 1 && g.Children[1] is Panel spMods)
                     {
                         string prefix = "";
                         foreach (var elem in spMods.Children)
@@ -1482,11 +1473,11 @@ namespace Desktop_Frames
                 Utility.UpdateFrameVisuals();
                 Framemanager.RefreshAllPortalDetails(); // apply global striping change to open portals
 
-				// --- NEW: Broadcast Idle Fade-Out Settings to all active frames ---
-				var allFrames = System.Windows.Application.Current.Windows.OfType<NonActivatingWindow>();
+                // --- NEW: Broadcast Idle Fade-Out Settings to all active frames ---
+                var allFrames = System.Windows.Application.Current.Windows.OfType<NonActivatingWindow>();
                 foreach (var frame in allFrames)
                 {
-					frame.RefreshIdleSettings();
+                    frame.RefreshIdleSettings();
                 }
 
                 // --- NEW: Broadcast Auto-Roll Settings ---

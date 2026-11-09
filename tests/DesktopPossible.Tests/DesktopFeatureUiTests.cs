@@ -117,7 +117,7 @@ public class DesktopFeatureUiTests
         try
         {
             var page = new TweaksPage(settings, Path.Combine(root, "undo.json"), 22631, () => { }); page.Refresh(); Layout(page);
-            Descendants<TextBox>(page).Single().Text = "File name extensions"; Layout(page);
+            Descendants<TextBox>(page).Single(t => t.TemplatedParent is not ComboBox).Text = "File name extensions"; Layout(page);
             var choice = Descendants<ComboBox>(page).Last(); choice.SelectedIndex = 0; Click(page, "Apply");
             var key = TweakCatalog.All.Single(t => t.Id == "extensions").Setting; settings.Read(key).ShouldBe(UserSettingValue.Number(0));
             Layout(page); Click(page, "Restore previous"); settings.Read(key).Exists.ShouldBeFalse();

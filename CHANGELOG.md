@@ -12,6 +12,12 @@ release history is preserved in
 
 ## [Unreleased]
 
+### Changed
+
+- Redesigned Options with a resizable window, icon navigation, setting switches,
+  choice chips, styled dropdowns, fields, tabs, sliders and scrollbars. Core pages
+  and plugin editors share typography, spacing and visible control states.
+
 ### Fixed
 
 - Long plugin Options pages scroll vertically, and navigation captions wrap without clipping.

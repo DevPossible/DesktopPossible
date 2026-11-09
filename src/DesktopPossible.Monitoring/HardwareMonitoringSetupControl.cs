@@ -29,7 +29,9 @@ namespace Desktop_Frames
 
         public HardwareMonitoringSetupControl()
         {
-            var heading = Heading("Hardware Monitoring"); SetDock(heading, Dock.Top); Children.Add(heading);
+            OptionsAppearance.Apply(this);
+            Margin = new Thickness(28);
+            var heading = Heading("Hardware Monitoring"); heading.FontSize = 30; heading.Margin = new Thickness(0, 0, 0, 16); SetDock(heading, Dock.Top); Children.Add(heading);
             AddTab("Monitors", Monitors());
             AddTab("Frames", Frames());
             AddTab("Alerts", Alerts());
@@ -43,17 +45,27 @@ namespace Desktop_Frames
 
         private void AddTab(string title, StackPanel panel) => _tabs.Items.Add(new TabItem
         {
-            Header = title, Padding = new Thickness(14, 8, 14, 8),
+            Header = title,
+            Padding = new Thickness(14, 8, 14, 8),
             Content = new ScrollViewer { Content = panel, Padding = new Thickness(10), VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
         });
 
         private static DataGrid Table() => new()
         {
-            AutoGenerateColumns = false, IsReadOnly = true, CanUserAddRows = false, CanUserDeleteRows = false,
-            SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow,
-            HeadersVisibility = DataGridHeadersVisibility.Column, Height = 240, Margin = new Thickness(0, 8, 0, 4),
-            CanUserResizeRows = false, RowHeaderWidth = 0, GridLinesVisibility = DataGridGridLinesVisibility.Horizontal,
-            MinRowHeight = 30, Background = System.Windows.Media.Brushes.White
+            AutoGenerateColumns = false,
+            IsReadOnly = true,
+            CanUserAddRows = false,
+            CanUserDeleteRows = false,
+            SelectionMode = DataGridSelectionMode.Single,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+            Height = 240,
+            Margin = new Thickness(0, 8, 0, 4),
+            CanUserResizeRows = false,
+            RowHeaderWidth = 0,
+            GridLinesVisibility = DataGridGridLinesVisibility.Horizontal,
+            MinRowHeight = 30,
+            Background = System.Windows.Media.Brushes.White
         };
 
         private static void Column(DataGrid table, string title, string path, double width = 1)
@@ -61,8 +73,14 @@ namespace Desktop_Frames
             var style = new Style(typeof(TextBlock));
             style.Setters.Add(new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap));
             style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(4)));
-            table.Columns.Add(new DataGridTextColumn { Header = title, Binding = new Binding(path), ElementStyle = style,
-                MinWidth = 65, Width = new DataGridLength(width, DataGridLengthUnitType.Star) });
+            table.Columns.Add(new DataGridTextColumn
+            {
+                Header = title,
+                Binding = new Binding(path),
+                ElementStyle = style,
+                MinWidth = 65,
+                Width = new DataGridLength(width, DataGridLengthUnitType.Star)
+            });
         }
 
         private StackPanel Monitors()

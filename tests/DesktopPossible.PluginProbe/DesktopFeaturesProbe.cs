@@ -16,7 +16,7 @@ using Newtonsoft.Json.Linq;
 
 internal static class DesktopFeaturesProbe
 {
-    public static int Run(string plugins, string output)
+    public static int Run(string plugins, string output, bool visualOnly = false)
     {
         output = Path.GetFullPath(output); Directory.CreateDirectory(output);
         var packages = FeatureCatalog.Discover(Path.GetFullPath(plugins));
@@ -25,6 +25,7 @@ internal static class DesktopFeaturesProbe
         if (AppDomain.CurrentDomain.GetAssemblies().Any(a => new[] { "DesktopPossible.Notes", "DesktopPossible.Capture", "DesktopPossible.Tweaks", "DesktopPossible.Themes" }.Contains(a.GetName().Name))) throw new Exception("Discovery loaded a plugin.");
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         int exit = 1; var window = new Window { Title = "Desktop features probe", Left = -32000, Top = -32000, Width = 1000, Height = 800, ShowInTaskbar = false, Background = Brushes.White };
+        OptionsAppearance.Apply(window);
         window.Loaded += async (_, _) =>
         {
             IDisposable? engine = null; object? live = null;
@@ -34,8 +35,14 @@ internal static class DesktopFeaturesProbe
                 foreach (string title in new[] { "General", "Plugins/Features", "Monitoring", "Desktop Widgets", "Sticky Notes", "Screen Capture", "Windows Tweaks", "Themes & Backgrounds" })
                     typeof(OptionsFormManager).GetMethod("CreateTabButton", BindingFlags.Static | BindingFlags.NonPublic)!
                         .Invoke(null, new object[] { navigation, title, 0, false });
-                await Render(window, new ScrollViewer { Content = navigation, Width = 170, HorizontalAlignment = HorizontalAlignment.Left,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Visible, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, output, "options-navigation");
+                await Render(window, new ScrollViewer
+                {
+                    Content = navigation,
+                    Width = 170,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Visible,
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+                }, output, "options-navigation");
                 foreach (string id in ids)
                 {
                     var plugin = FeatureCatalog.Load(packages.Single(p => p.Manifest.Id == id)); var assembly = plugin.GetType().Assembly;
@@ -43,10 +50,19 @@ internal static class DesktopFeaturesProbe
                     {
                         object Create(string type, params object?[] arguments) => Activator.CreateInstance(assembly.GetType("Desktop_Frames.Themes." + type, true)!, arguments)!;
                         var wallpaper = Create("DesktopWallpaper"); var fonts = Create("WindowsSystemFonts"); live = Create("LiveBackground");
-                        object monitors = wallpaper.GetType().GetMethod("Monitors")!.Invoke(wallpaper, null)!;
-                        if (((Array)monitors).Length == 0) throw new Exception("Native wallpaper API returned no displays.");
-                        var snapshot = wallpaper.GetType().GetMethod("Capture")!.Invoke(wallpaper, null);
-                        if (snapshot == null || fonts.GetType().GetMethod("Capture")!.Invoke(fonts, null) == null) throw new Exception("Native appearance read failed.");
+                        object monitors;
+                        if (visualOnly)
+                        {
+                            var fixture = Array.CreateInstance(assembly.GetType("Desktop_Frames.Themes.WallpaperMonitor", true)!, 1);
+                            fixture.SetValue(Create("WallpaperMonitor", "fixture", 0, 0, 1920, 1080), 0); monitors = fixture;
+                        }
+                        else
+                        {
+                            monitors = wallpaper.GetType().GetMethod("Monitors")!.Invoke(wallpaper, null)!;
+                            if (((Array)monitors).Length == 0) throw new Exception("Native wallpaper API returned no displays.");
+                            var snapshot = wallpaper.GetType().GetMethod("Capture")!.Invoke(wallpaper, null);
+                            if (snapshot == null || fonts.GetType().GetMethod("Capture")!.Invoke(fonts, null) == null) throw new Exception("Native appearance read failed.");
+                        }
                         engine = (IDisposable)Create("ThemeEngine", wallpaper, fonts, new WindowsUserSettings(), live, output, (Action)(() => { }));
                         var library = Create("ThemeLibrary", Path.Combine(output, "Library"));
                         var theme = Create("ThemeDefinition"); var themeType = theme.GetType(); var callbackType = typeof(Action<>).MakeGenericType(themeType);
@@ -66,7 +82,7 @@ internal static class DesktopFeaturesProbe
                             var editor = (FrameworkElement)Activator.CreateInstance(assembly.GetType("Desktop_Frames.Notes.NoteEditor", true)!, new JObject { ["Title"] = "Project notes", ["Note"] = new JObject { ["Text"] = "A place to collect ideas.\nReview the new desktop plugins.", ["Color"] = 2 } }, "fixture")!;
                             await Render(window, editor, output, "note-editor");
                         }
-                        if (id == "screen-capture")
+                        if (id == "screen-capture" && !visualOnly)
                         {
                             var service = assembly.GetType("Desktop_Frames.Capture.CaptureService", true)!;
                             var image = (BitmapSource)service.GetMethod("Window")!.Invoke(null, new object[] { new WindowInteropHelper(window).Handle })!;
@@ -76,7 +92,21 @@ internal static class DesktopFeaturesProbe
                     }
                     plugin.Stop();
                 }
-                File.WriteAllText(Path.Combine(output, "result.txt"), "PASS: four independent packages; discovery without loading; real WPF pages and component tabs; native wallpaper/display/font reads; native fixture window capture to PNG. No Windows appearance changes applied.");
+                if (visualOnly)
+                {
+                    FrameDataManager.FrameData = new System.Collections.Generic.List<dynamic>();
+                    await Render(window, new ScrollViewer { Content = new PluginsSetupControl(packages.Select(p => new FeatureState(p, false)).ToArray(), (_, _) => { }), VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, output, "feature-library");
+                    foreach (string id in new[] { "monitoring", "widgets" })
+                    {
+                        var plugin = FeatureCatalog.Load(packages.Single(p => p.Manifest.Id == id));
+                        var page = plugin.CreateOptionsPage(); await Render(window, page, output, id);
+                        if (id == "monitoring") { plugin.NavigateOptions(page, "advanced"); await Render(window, page, output, "monitoring-advanced"); }
+                        window.Content = null; plugin.Stop();
+                    }
+                }
+                File.WriteAllText(Path.Combine(output, "result.txt"), visualOnly
+                    ? "PASS: real WPF plugin pages and component tabs with fixture display data. No native appearance/capture checks or Windows changes."
+                    : "PASS: four independent packages; discovery without loading; real WPF pages and component tabs; native wallpaper/display/font reads; native fixture window capture to PNG. No Windows appearance changes applied.");
                 exit = 0;
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(output, "result.txt"), ex.ToString()); }

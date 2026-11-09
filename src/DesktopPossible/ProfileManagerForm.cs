@@ -20,6 +20,7 @@ namespace Desktop_Frames
 
         public ProfileManagerPanel()
         {
+            OptionsAppearance.Apply(this);
             Grid rootGrid = new Grid();
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 0: List
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Add New
@@ -49,12 +50,15 @@ namespace Desktop_Frames
                 Height = 34,
                 Width = 100,
                 Margin = new Thickness(10, 0, 0, 0),
-                Background = GetAccentBrush(),
+                Background = OptionsAppearance.Brush("OptionsAccent"),
                 Foreground = Brushes.White,
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeights.Bold,
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            System.Windows.Automation.AutomationProperties.SetName(txtNewName, "New profile name");
+            txtNewName.ToolTip = "New profile name";
+            OptionsAppearance.Primary(btnAdd);
             btnAdd.Click += (s, e) =>
             {
                 if (!string.IsNullOrWhiteSpace(txtNewName.Text))

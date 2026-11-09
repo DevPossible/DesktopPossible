@@ -19,12 +19,20 @@ internal static class Program
         {
             if (args.Length == 1 && args[0] == "desktop-fixture")
             {
-                var fixtureApp = new Application(); fixtureApp.Run(new Window { Title = "DesktopPossible background fixture", Width = 320, Height = 200,
-                    Content = new TextBlock { Text = "Background fixture", FontSize = 32 }, Background = Brushes.Teal }); return 0;
+                var fixtureApp = new Application(); fixtureApp.Run(new Window
+                {
+                    Title = "DesktopPossible background fixture",
+                    Width = 320,
+                    Height = 200,
+                    Content = new TextBlock { Text = "Background fixture", FontSize = 32 },
+                    Background = Brushes.Teal
+                }); return 0;
             }
             if (args.Length == 3 && args[0] == "desktop") return DesktopFeaturesProbe.Run(args[1], args[2]);
+            if (args.Length == 3 && args[0] == "desktop-design") return DesktopFeaturesProbe.Run(args[1], args[2], visualOnly: true);
             if (args.Length == 3 && args[0] == "desktop-live") return DesktopLiveProbe.Run(args[1], args[2]);
             if (args.Length == 2 && args[0] == "whatsnew") return WhatsNewProbe.Run(args[1]);
+            if (args.Length == 2 && args[0] == "options-design") return OptionsDesignProbe.Run(args[1]);
             if (args.Length == 3 && args[0] == "widgets") return WidgetProbe.Run(args[1], args[2]);
             if (args.Length != 2 || args[0] is not ("disabled" or "enabled")) throw new ArgumentException("Usage: PluginProbe disabled|enabled <Plugins directory> OR widgets <Plugins directory> <results directory>");
             var packages = FeatureCatalog.Discover(Path.GetFullPath(args[1]));

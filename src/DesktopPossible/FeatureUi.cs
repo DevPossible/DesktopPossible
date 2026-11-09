@@ -11,34 +11,22 @@ namespace Desktop_Frames;
 /// <summary>Small shared visual vocabulary for independently loaded feature pages.</summary>
 public static class FeatureUi
 {
-    [ThreadStatic] private static ControlTemplate? _buttonTemplate;
-    private static ControlTemplate ButtonTemplate => _buttonTemplate ??= (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
-        <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
-          <Border x:Name="Surface" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.84" /></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#183D5C" /><Setter TargetName="Surface" Property="BorderThickness" Value="2" /></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.45" /></Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-        """);
     private static Brush Frozen(byte r, byte g, byte b) { var brush = new SolidColorBrush(Color.FromRgb(r, g, b)); brush.Freeze(); return brush; }
-    public static readonly Brush Ink = Frozen(33, 43, 57);
-    public static readonly Brush Muted = Frozen(91, 104, 121);
-    public static readonly Brush Accent = Frozen(45, 100, 143);
+    public static readonly Brush Ink = Frozen(36, 52, 60);
+    public static readonly Brush Muted = Frozen(97, 117, 124);
+    public static readonly Brush Accent = Frozen(19, 111, 105);
     public static TextBlock Text(string text, double size = 14, Brush? color = null) => new()
     { Text = text, FontSize = size, Foreground = color ?? Ink, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
     public static StackPanel Page(string title, string description)
     {
-        var panel = new StackPanel { Margin = new Thickness(24), MaxWidth = 1100, HorizontalAlignment = HorizontalAlignment.Stretch };
-        TextElement.SetFontFamily(panel, new FontFamily("Segoe UI")); TextElement.SetFontSize(panel, 14);
-        panel.Children.Add(Text(title, 28)); panel.Children.Add(Text(description, 14, Muted)); return panel;
+        var panel = new StackPanel { Margin = new Thickness(28), MaxWidth = 1100, HorizontalAlignment = HorizontalAlignment.Stretch };
+        OptionsAppearance.Apply(panel);
+        var heading = Text(title, 30); heading.FontWeight = FontWeights.SemiBold; panel.Children.Add(heading);
+        var help = Text(description, 14, Muted); help.Margin = new Thickness(0, 0, 0, 20); help.LineHeight = 21; panel.Children.Add(help); return panel;
     }
     public static Border Card(string title, string description, UIElement body)
     {
-        var panel = new StackPanel(); panel.Children.Add(Text(title, 19));
+        var panel = new StackPanel(); var heading = Text(title, 17); heading.FontWeight = FontWeights.SemiBold; panel.Children.Add(heading);
         if (description.Length > 0) panel.Children.Add(Text(description, 13, Muted));
         panel.Children.Add(body);
         return new Border
@@ -48,7 +36,7 @@ public static class FeatureUi
             Margin = new Thickness(0, 8, 0, 10),
             CornerRadius = new CornerRadius(9),
             Background = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(216, 224, 232)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(216, 226, 227)),
             BorderThickness = new Thickness(1)
         };
     }
@@ -57,16 +45,13 @@ public static class FeatureUi
         var button = new Button
         {
             Content = label,
-            Template = ButtonTemplate,
+            Style = (Style)OptionsAppearance.Resources[primary ? "OptionsPrimaryButton" : typeof(Button)],
             FontSize = 13,
             HorizontalAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(14, 8, 14, 8),
             Margin = new Thickness(0, 4, 8, 4),
             MinHeight = 36,
-            Background = primary ? Accent : new SolidColorBrush(Color.FromRgb(239, 243, 247)),
-            Foreground = primary ? Brushes.White : Ink,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(190, 204, 216)),
-            BorderThickness = new Thickness(1),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
             Cursor = System.Windows.Input.Cursors.Hand
         };
         button.Click += (_, _) => action(); panel.Children.Add(button); return button;
@@ -101,19 +86,24 @@ public static class FeatureUi
         Padding = new Thickness(16, 10, 16, 10),
         Content = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
     });
-    public static Window Dialog(string title, UIElement content, double width = 820, double height = 700) => new()
+    public static Window Dialog(string title, UIElement content, double width = 820, double height = 700)
     {
-        Title = title,
-        Content = content,
-        Width = Math.Min(width, SystemParameters.WorkArea.Width * .94),
-        Height = Math.Min(height, SystemParameters.WorkArea.Height * .9),
-        MinWidth = 500,
-        MinHeight = 400,
-        WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        Background = new SolidColorBrush(Color.FromRgb(245, 247, 250)),
-        FontFamily = new FontFamily("Segoe UI"),
-        Icon = DialogIconCache.AppIcon
-    };
+        var window = new Window
+        {
+            Title = title,
+            Content = content,
+            Width = Math.Min(width, SystemParameters.WorkArea.Width * .94),
+            Height = Math.Min(height, SystemParameters.WorkArea.Height * .9),
+            MinWidth = 500,
+            MinHeight = 400,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            Background = OptionsAppearance.Brush("OptionsCanvas"),
+            FontFamily = new FontFamily("Segoe UI"),
+            Icon = DialogIconCache.AppIcon
+        };
+        OptionsAppearance.Apply(window);
+        return window;
+    }
     public static void Run(TextBlock status, Action action)
     {
         try { action(); }
@@ -144,6 +134,8 @@ public class FeatureOptionsPage : ScrollViewer
 {
     public FeatureOptionsPage()
     {
+        OptionsAppearance.Apply(this);
+        Background = OptionsAppearance.Brush("OptionsCanvas");
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
         HorizontalContentAlignment = HorizontalAlignment.Stretch;

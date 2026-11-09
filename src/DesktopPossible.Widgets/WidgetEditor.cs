@@ -34,6 +34,7 @@ public sealed class WidgetEditor : Grid, IDisposable
     public WidgetEditor(JObject frame, Action<string, WidgetSettings> save, Action cancel,
         IReadOnlyList<WidgetDefinition>? library = null, Func<IWidgetOptionsBrowser>? createOptions = null)
     {
+        OptionsAppearance.Apply(this);
         Margin = new Thickness(20); Background = Brushes.White; _save = save; _createOptions = createOptions ?? (() => new WidgetOptionsBrowser());
         System.Windows.Documents.TextElement.SetFontSize(this, 14);
         ScrollViewer.SetHorizontalScrollBarVisibility(Library, ScrollBarVisibility.Disabled);
@@ -144,6 +145,7 @@ public sealed class WidgetEditor : Grid, IDisposable
     internal static void Button(Panel panel, string label, Action action)
     {
         var button = new Button { Content = label, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 3, 8, 3), HorizontalAlignment = HorizontalAlignment.Left };
+        if (label == "Add widget…") OptionsAppearance.Primary(button);
         button.Click += (_, _) => action(); panel.Children.Add(button);
     }
 }

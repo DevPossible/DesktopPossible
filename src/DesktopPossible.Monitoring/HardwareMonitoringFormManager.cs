@@ -129,15 +129,8 @@ namespace Desktop_Frames
             return dialog.ShowDialog() == true;
         }
 
-        internal static Window Dialog(string title, StackPanel content) => new()
-        {
-            Title = title,
-            Width = 580,
-            Height = Math.Min(800, SystemParameters.WorkArea.Height - 60),
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Background = Brushes.White,
-            Content = new ScrollViewer { Content = content, Margin = new Thickness(20), VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
-        };
+        internal static Window Dialog(string title, StackPanel content) => FeatureUi.Dialog(title,
+            new ScrollViewer { Content = content, Margin = new Thickness(24), VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, 640, 800);
         internal static TextBlock Heading(string text) => new() { Text = text, FontSize = 19, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 8) };
         internal static TextBlock Help(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0, 4, 0, 8) };
         internal static TextBox TextField(Panel panel, string label, string value)
@@ -158,6 +151,7 @@ namespace Desktop_Frames
         internal static void AddButton(Panel panel, string text, Func<Task> action)
         {
             var button = new Button { Content = text, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 5, 7, 5), HorizontalAlignment = HorizontalAlignment.Left };
+            if (text is "Add monitor…" or "New frame…" or "Add rule…" or "Save") OptionsAppearance.Primary(button);
             button.Click += async (_, _) =>
             {
                 button.IsEnabled = false;

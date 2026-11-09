@@ -47,6 +47,39 @@ Optional `FrameTypes` entries declare `Type`, `CreateLabel`, and `EditLabel`. Im
 
 ## Build and verification
 
+### Shared Options presentation
+
+`OptionsAppearance.Apply(root)` merges `OptionsTheme.xaml` into a page or editor's
+local resources. `FeatureOptionsPage`, `FeatureUi.Page` and `FeatureUi.Dialog`
+already do this. Do not merge these resources into `Application.Resources` or a
+desktop frame. Use the shared `FeatureUi` helpers, `OptionsAppearance.Switch` for
+on/off setting rows, and `OptionsAppearance.Primary` for the main action. Keep
+checkboxes for independent selections, such as theme components. Native WPF
+control behavior and automation peers are retained by the templates.
+
+Use wrapping labels and automatic row heights; keep text fields at least 34 DIPs
+high, and give compact controls explicit padding. Pages should supply their own
+vertical scrolling through `FeatureOptionsPage` or an equivalent bounded
+`ScrollViewer`. Keep header-only selected colors/weights on tab headers so they
+do not leak into page content. Explicit local colors should describe status, not
+override the shared palette arbitrarily.
+
+Visual fixtures (run from the repository root) render the production Options shell
+without apply-on-change handlers and plugin editors without applying Windows
+changes:
+
+```powershell
+dotnet run --project tests/DesktopPossible.PluginProbe -c Release -- options-design .aitemp/options-design/render
+dotnet run --project tests/DesktopPossible.PluginProbe -c Release -- desktop-design <publish-folder>/Plugins .aitemp/options-design/plugins
+```
+
+The `desktop-design` mode uses fixture display data and does not replace the
+separate `desktop` probe's native Windows integration checks. Control regression
+tests cover editable text, validation, selection, automation switches, tab content,
+slider commands, both scrollbar axes, expanders and resource isolation.
+
+### Packages and runtime isolation
+
 Build `src/DesktopPossible.sln` for local development; plugin builds stage their packages into the host output's `Plugins` directory, with separate `Monitoring`, `Widgets`, `Notes`, `Capture`, `Tweaks`, and `Themes` folders. Building only the host intentionally produces a core-only application. `package.ps1` publishes the self-contained host and then the separate plugin packages, and includes the complete tree in both ZIP and MSI artifacts. Keep the `Plugins` folder when copying the app. License notices live inside each package. Desktop Widgets and the four desktop plugins are disabled by default. Browser controls start only for displayed widget frames or an explicitly applied live background. See [widget development and verification](desktop-widgets-development.md) and [desktop plugin verification](desktop-plugins.md).
 
 Run the normal test suite and the host-only probe in separate processes:

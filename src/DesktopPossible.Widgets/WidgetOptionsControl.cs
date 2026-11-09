@@ -14,9 +14,7 @@ public sealed class WidgetOptionsControl : FeatureOptionsPage
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     public WidgetOptionsControl()
     {
-        var panel = new StackPanel { Margin = new Thickness(20) }; Content = panel;
-        panel.Children.Add(new TextBlock { Text = "Desktop Widgets", FontSize = 26, Margin = new Thickness(0, 0, 0, 12) });
-        panel.Children.Add(new TextBlock { Text = "Choose a widget from the library, then configure it using its own settings. The frames below belong to this profile; the library is shared across profiles.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray });
+        var panel = FeatureUi.Page("Desktop Widgets", "Choose a widget from the library, then configure it using its own settings. The frames below belong to this profile; the library is shared across profiles."); Content = panel;
         var grid = new GridView(); grid.Columns.Add(new GridViewColumn { Header = "Widget", Width = 240, DisplayMemberBinding = new System.Windows.Data.Binding("Name") });
         grid.Columns.Add(new GridViewColumn { Header = "Content", Width = 320, DisplayMemberBinding = new System.Windows.Data.Binding("Content") }); _list.View = grid;
         panel.Children.Add(_list);
