@@ -18,13 +18,13 @@ public sealed class CapturePlugin : OptionsFeature
 {
     public override FrameworkElement CreateOptionsPage() => new CapturePage();
 }
-public sealed class CapturePage : StackPanel
+public sealed class CapturePage : FeatureOptionsPage
 {
     private readonly TextBlock _status = FeatureUi.Text("Choose what to capture. Nothing is uploaded or saved automatically.", 13, FeatureUi.Muted);
     private bool _busy;
     public CapturePage()
     {
-        var page = FeatureUi.Page("Screen Capture", "Capture something useful, review it, then decide where it belongs."); Children.Add(page);
+        var page = FeatureUi.Page("Screen Capture", "Capture something useful, review it, then decide where it belongs."); Content = page;
         var settings = new StackPanel(); var delay = FeatureUi.Choice(settings, "Delay before capture", new[] { 0, 3, 5, 10 }, 0);
         page.Children.Add(FeatureUi.Card("1 · Prepare", "The Options window hides during capture. Escape cancels a region selection.", settings));
         var cards = new WrapPanel(); page.Children.Add(cards);

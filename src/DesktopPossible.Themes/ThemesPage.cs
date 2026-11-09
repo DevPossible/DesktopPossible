@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace Desktop_Frames.Themes;
 
-public sealed class ThemesPage : StackPanel
+public sealed class ThemesPage : FeatureOptionsPage
 {
     private readonly ThemeEngine _engine;
     private readonly ThemeLibrary _library;
@@ -19,7 +19,7 @@ public sealed class ThemesPage : StackPanel
     public ThemesPage(ThemeEngine engine, ThemeLibrary library, string? error = null)
     {
         _engine = engine; _library = library;
-        var page = FeatureUi.Page("Themes & Backgrounds", "Shape your desktop, from a single background to a complete Windows appearance."); Children.Add(page);
+        var page = FeatureUi.Page("Themes & Backgrounds", "Shape your desktop, from a single background to a complete Windows appearance."); Content = page;
         var header = new StackPanel(); var actions = new WrapPanel(); header.Children.Add(actions);
         FeatureUi.Button(actions, "+ Create theme", () => Edit(new ThemeDefinition()), true);
         FeatureUi.Button(actions, "Import…", () => FeatureUi.Run(_status, () =>

@@ -30,6 +30,12 @@ internal static class DesktopFeaturesProbe
             IDisposable? engine = null; object? live = null;
             try
             {
+                var navigation = new StackPanel();
+                foreach (string title in new[] { "General", "Plugins/Features", "Monitoring", "Desktop Widgets", "Sticky Notes", "Screen Capture", "Windows Tweaks", "Themes & Backgrounds" })
+                    typeof(OptionsFormManager).GetMethod("CreateTabButton", BindingFlags.Static | BindingFlags.NonPublic)!
+                        .Invoke(null, new object[] { navigation, title, 0, false });
+                await Render(window, new ScrollViewer { Content = navigation, Width = 170, HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Visible, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, output, "options-navigation");
                 foreach (string id in ids)
                 {
                     var plugin = FeatureCatalog.Load(packages.Single(p => p.Manifest.Id == id)); var assembly = plugin.GetType().Assembly;
@@ -45,20 +51,20 @@ internal static class DesktopFeaturesProbe
                         var library = Create("ThemeLibrary", Path.Combine(output, "Library"));
                         var theme = Create("ThemeDefinition"); var themeType = theme.GetType(); var callbackType = typeof(Action<>).MakeGenericType(themeType);
                         var callback = Expression.Lambda(callbackType, Expression.Empty(), Expression.Parameter(themeType)).Compile();
-                        await Render(window, (FrameworkElement)Create("ThemesPage", engine, library, null), output, "themes-gallery", true);
+                        await Render(window, (FrameworkElement)Create("ThemesPage", engine, library, null), output, "themes-gallery");
                         var editor = (FrameworkElement)Create("ThemeEditor", theme, monitors, callback);
-                        await Render(window, editor, output, "theme-overview", false);
+                        await Render(window, editor, output, "theme-overview");
                         var tabs = Find<TabControl>(editor)!;
-                        for (int i = 1; i < tabs.Items.Count; i++) { tabs.SelectedIndex = i; await Render(window, editor, output, "theme-tab-" + i, false); }
+                        for (int i = 1; i < tabs.Items.Count; i++) { tabs.SelectedIndex = i; await Render(window, editor, output, "theme-tab-" + i); }
                         ((IDisposable)editor).Dispose();
                     }
                     else
                     {
-                        await Render(window, plugin.CreateOptionsPage(), output, id, true);
+                        await Render(window, plugin.CreateOptionsPage(), output, id);
                         if (id == "sticky-notes")
                         {
                             var editor = (FrameworkElement)Activator.CreateInstance(assembly.GetType("Desktop_Frames.Notes.NoteEditor", true)!, new JObject { ["Title"] = "Project notes", ["Note"] = new JObject { ["Text"] = "A place to collect ideas.\nReview the new desktop plugins.", ["Color"] = 2 } }, "fixture")!;
-                            await Render(window, editor, output, "note-editor", false);
+                            await Render(window, editor, output, "note-editor");
                         }
                         if (id == "screen-capture")
                         {
@@ -78,11 +84,12 @@ internal static class DesktopFeaturesProbe
         };
         window.Show(); app.Run(); return exit;
     }
-    private static async Task Render(Window window, FrameworkElement content, string output, string name, bool scroll)
+    private static async Task Render(Window window, FrameworkElement content, string output, string name)
     {
-        window.Content = scroll ? new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } : content;
+        // Match the real Options host: never add scrolling that the plugin did not supply.
+        window.Content = content;
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); window.UpdateLayout();
-        if (content.ActualWidth < 300 || content.ActualHeight < 150) throw new Exception(name + " did not lay out.");
+        if (content.ActualWidth < 150 || content.ActualHeight < 150) throw new Exception(name + " did not lay out.");
         var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32); bitmap.Render(window);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap)); using var stream = File.Create(Path.Combine(output, name + ".png")); encoder.Save(stream);
     }

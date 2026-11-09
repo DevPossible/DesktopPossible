@@ -8,13 +8,13 @@ using Newtonsoft.Json.Linq;
 
 namespace Desktop_Frames.Notes;
 
-public sealed class NotesPage : StackPanel
+public sealed class NotesPage : FeatureOptionsPage
 {
     private readonly WrapPanel _cards = new();
     private readonly TextBox _search;
     public NotesPage()
     {
-        var page = FeatureUi.Page("Sticky Notes", "A place for thoughts, checklists and reminders. Notes belong to the current desktop profile."); Children.Add(page);
+        var page = FeatureUi.Page("Sticky Notes", "A place for thoughts, checklists and reminders. Notes belong to the current desktop profile."); Content = page;
         var actions = new WrapPanel(); page.Children.Add(actions); FeatureUi.Button(actions, "+ New note", () => { NoteFrames.Edit(new JObject()); Refresh(); }, true);
         _search = FeatureUi.Field(page, "Find a note", "", "Search titles and note contents."); _search.TextChanged += (_, _) => Refresh();
         page.Children.Add(_cards); Loaded += (_, _) => { NoteFrames.Changed -= Refresh; NoteFrames.Changed += Refresh; Refresh(); };

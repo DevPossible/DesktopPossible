@@ -12,7 +12,7 @@ public sealed class TweaksPlugin : OptionsFeature
 {
     public override FrameworkElement CreateOptionsPage() => new TweaksPage(new WindowsUserSettings(), Path.Combine(AppPaths.DataRoot, "WindowsTweaksUndo.json"), Environment.OSVersion.Version.Build);
 }
-public sealed class TweaksPage : StackPanel
+public sealed class TweaksPage : FeatureOptionsPage
 {
     private readonly IUserSettings _settings;
     private readonly UserSettingsJournal _journal;
@@ -25,7 +25,7 @@ public sealed class TweaksPage : StackPanel
     public TweaksPage(IUserSettings settings, string journalPath, int build, Action? notify = null)
     {
         _settings = settings; _journal = new(settings, journalPath, TweakCatalog.Allowed); _build = build; _notify = notify ?? Notify;
-        var page = FeatureUi.Page("Windows Tweaks", "A guided view of useful Windows settings, with current values and a way back."); Children.Add(page);
+        var page = FeatureUi.Page("Windows Tweaks", "A guided view of useful Windows settings, with current values and a way back."); Content = page;
         var controls = new StackPanel();
         _category = FeatureUi.Choice(controls, "Category", new[] { "All settings", "Start & taskbar", "File Explorer", "Context menus" }, "All settings");
         _search = FeatureUi.Field(controls, "Find a setting", ""); page.Children.Add(FeatureUi.Card("Explore settings", $"Windows build {build} · Some changes appear after reopening Explorer or signing out.", controls));

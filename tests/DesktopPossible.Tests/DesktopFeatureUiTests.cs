@@ -11,6 +11,8 @@ using Desktop_Frames.Notes;
 using Desktop_Frames.Capture;
 using Desktop_Frames.Themes;
 using Desktop_Frames.Tweaks;
+using Desktop_Frames.Widgets;
+using NSubstitute;
 using Newtonsoft.Json.Linq;
 using Shouldly;
 using Xunit;
@@ -48,6 +50,65 @@ public class DesktopFeatureUiTests
         using var editor = new ThemeEditor(theme, Array.Empty<WallpaperMonitor>(), _ => saved = true) { Close = () => closed = true }; Layout(editor);
         Descendants<TextBox>(editor).First().Text = " "; Click(editor, "Save theme"); saved.ShouldBeFalse(); closed.ShouldBeFalse();
         Click(editor, "Cancel"); closed.ShouldBeTrue(); theme.Name.ShouldBe("Original"); return Task.CompletedTask;
+    });
+    [Fact]
+    public Task OtherPluginPagesScrollWithinTheOptionsHost() => WidgetViewTests.OnSta(() =>
+    {
+        string root = Path.Combine(Path.GetTempPath(), "DesktopPossible-scroll-" + Guid.NewGuid());
+        using var engine = new ThemeEngine(Substitute.For<IWallpaper>(), Substitute.For<ISystemFonts>(),
+            new DesktopFeaturesTests.FakeSettings(), Substitute.For<ILiveBackground>(), root, () => { });
+        var themes = new ThemesPage(engine, new ThemeLibrary(root)); themes.Refresh();
+        foreach (var page in new FeatureOptionsPage[] { new NotesPage(), new WidgetOptionsControl(), themes })
+        {
+            var host = new ContentControl { Content = page };
+            void LayoutHost() { host.Measure(new Size(700, 180)); host.Arrange(new Rect(0, 0, 700, 180)); host.UpdateLayout(); }
+            LayoutHost(); page.ScrollableHeight.ShouldBeGreaterThan(0);
+            page.ComputedVerticalScrollBarVisibility.ShouldBe(Visibility.Visible);
+            page.ScrollToEnd(); LayoutHost(); page.VerticalOffset.ShouldBe(page.ScrollableHeight);
+            page.ScrollableWidth.ShouldBe(0);
+            host.Content = null;
+        }
+        Directory.Exists(root).ShouldBeFalse();
+        return Task.CompletedTask;
+    });
+    [Fact]
+    public Task LongOptionsNavigationCaptionsWrapWithoutLosingTheirTitle() => WidgetViewTests.OnSta(() =>
+    {
+        const string title = "Themes & Backgrounds";
+        var panel = new StackPanel();
+        typeof(OptionsFormManager).GetMethod("CreateTabButton", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .Invoke(null, new object[] { panel, title, 0, false });
+        var navigation = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        navigation.Measure(new Size(170, 300)); navigation.Arrange(new Rect(0, 0, 170, 300)); navigation.UpdateLayout();
+        var button = (Button)panel.Children[0]; button.Content.ShouldBe(title);
+        var caption = Descendants<TextBlock>(button).Single(t => t.Text == title);
+        caption.TextWrapping.ShouldBe(TextWrapping.Wrap);
+        caption.ActualHeight.ShouldBeGreaterThan(20);
+        button.ActualHeight.ShouldBeGreaterThan(40);
+        var edge = caption.TransformToAncestor(navigation).Transform(new Point(caption.ActualWidth, caption.ActualHeight));
+        edge.X.ShouldBeLessThanOrEqualTo(170); edge.Y.ShouldBeLessThanOrEqualTo(button.ActualHeight);
+        return Task.CompletedTask;
+    });
+    [Fact]
+    public Task TweaksPageScrollsToTheLastSettingInAShortOptionsViewport() => WidgetViewTests.OnSta(() =>
+    {
+        var page = new TweaksPage(new DesktopFeaturesTests.FakeSettings(),
+            Path.Combine(Path.GetTempPath(), "DesktopPossible-ui-" + Guid.NewGuid(), "undo.json"), 22631, () => { });
+        page.Refresh();
+        var host = new ContentControl { Content = page };
+        void LayoutHost() { host.Measure(new Size(700, 450)); host.Arrange(new Rect(0, 0, 700, 450)); host.UpdateLayout(); }
+        LayoutHost();
+        var scroll = Descendants<ScrollViewer>(page).FirstOrDefault();
+        scroll.ShouldNotBeNull();
+        scroll.ScrollableHeight.ShouldBeGreaterThan(0);
+        scroll.ComputedVerticalScrollBarVisibility.ShouldBe(Visibility.Visible);
+        scroll.ScrollToEnd(); LayoutHost();
+        var lastApply = Descendants<Button>(page).Last(b => Equals(b.Content, "Apply"));
+        var bottom = lastApply.TransformToAncestor(host).Transform(new Point(0, lastApply.ActualHeight));
+        bottom.Y.ShouldBeInRange(0, 450);
+        scroll.VerticalOffset.ShouldBeGreaterThan(0);
+        scroll.ScrollToTop(); LayoutHost(); scroll.VerticalOffset.ShouldBe(0);
+        return Task.CompletedTask;
     });
     [Fact]
     public Task TweaksPageAppliesOnlySelectedAllowlistedValue() => WidgetViewTests.OnSta(() =>

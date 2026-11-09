@@ -274,9 +274,10 @@ public class WidgetOptionsTests
             FrameDataManager.FrameData = new List<dynamic>();
             var feature = new WidgetsPlugin(); feature.Start();
             var options = (WidgetOptionsControl)feature.CreateOptionsPage(); options.Refresh();
-            var list = options.Children.OfType<ListView>().Single(); list.Items.Count.ShouldBe(0);
-            var status = options.Children.OfType<TextBlock>().First(t => t.Text.StartsWith("No widgets"));
-            options.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Single(b => (string)b.Content == "Reload").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var contentPanel = (StackPanel)options.Content;
+            var list = contentPanel.Children.OfType<ListView>().Single(); list.Items.Count.ShouldBe(0);
+            var status = contentPanel.Children.OfType<TextBlock>().First(t => t.Text.StartsWith("No widgets"));
+            contentPanel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Single(b => (string)b.Content == "Reload").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             status.Text.ShouldBe("Choose a widget first.");
             FrameDataManager.FrameData.Add(new JObject { ["Id"] = "web", ["Title"] = "Web", ["ItemsType"] = "WebWidget", ["Widget"] = JObject.FromObject(new WidgetSettings { Address = "https://example.com" }) });
             FrameDataManager.FrameData.Add(new JObject { ["Id"] = "html", ["ItemsType"] = "WebWidget", ["Widget"] = JObject.FromObject(WidgetTemplates.Create("Calendar")) });

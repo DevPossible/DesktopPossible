@@ -7,20 +7,20 @@ using Newtonsoft.Json.Linq;
 
 namespace Desktop_Frames.Widgets;
 
-public sealed class WidgetOptionsControl : StackPanel
+public sealed class WidgetOptionsControl : FeatureOptionsPage
 {
     private sealed record Row(string Id, string Name, string Content);
     private readonly ListView _list = new() { Height = 300, Margin = new Thickness(0, 12, 0, 12), SelectionMode = SelectionMode.Single };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     public WidgetOptionsControl()
     {
-        Margin = new Thickness(20);
-        Children.Add(new TextBlock { Text = "Desktop Widgets", FontSize = 26, Margin = new Thickness(0, 0, 0, 12) });
-        Children.Add(new TextBlock { Text = "Choose a widget from the library, then configure it using its own settings. The frames below belong to this profile; the library is shared across profiles.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray });
+        var panel = new StackPanel { Margin = new Thickness(20) }; Content = panel;
+        panel.Children.Add(new TextBlock { Text = "Desktop Widgets", FontSize = 26, Margin = new Thickness(0, 0, 0, 12) });
+        panel.Children.Add(new TextBlock { Text = "Choose a widget from the library, then configure it using its own settings. The frames below belong to this profile; the library is shared across profiles.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray });
         var grid = new GridView(); grid.Columns.Add(new GridViewColumn { Header = "Widget", Width = 240, DisplayMemberBinding = new System.Windows.Data.Binding("Name") });
         grid.Columns.Add(new GridViewColumn { Header = "Content", Width = 320, DisplayMemberBinding = new System.Windows.Data.Binding("Content") }); _list.View = grid;
-        Children.Add(_list);
-        var actions = new WrapPanel(); Children.Add(actions);
+        panel.Children.Add(_list);
+        var actions = new WrapPanel(); panel.Children.Add(actions);
         WidgetEditor.Button(actions, "Add widget…", () => Run(() => { WidgetFrameManager.Edit(new JObject()); Refresh(); }));
         WidgetEditor.Button(actions, "Add to library…", () => Run(() => WidgetLibraryAuthor.Show(new WidgetLibrary())));
         WidgetEditor.Button(actions, "Edit…", () => Selected(frame => { WidgetFrameManager.Edit(frame); Refresh(); }));
@@ -32,8 +32,8 @@ public sealed class WidgetOptionsControl : StackPanel
         }));
         WidgetEditor.Button(actions, "Refresh list", Refresh);
         _list.MouseDoubleClick += (_, _) => Selected(frame => { WidgetFrameManager.Edit(frame); Refresh(); });
-        Children.Add(_status);
-        Children.Add(new TextBlock { Text = "Each widget has a separate browser session. Sign-ins stay on this computer and are not included in frame exports. Some sites require a full browser for popups, downloads or device permissions.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0, 20, 0, 0) });
+        panel.Children.Add(_status);
+        panel.Children.Add(new TextBlock { Text = "Each widget has a separate browser session. Sign-ins stay on this computer and are not included in frame exports. Some sites require a full browser for popups, downloads or device permissions.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0, 20, 0, 0) });
         Loaded += (_, _) => Refresh();
     }
     public void Refresh() => Run(() =>

@@ -289,17 +289,22 @@ namespace Desktop_Frames
 
         private static void CreateTabButton(StackPanel parent, string title, int tabIndex, bool isSelected)
         {
+            var caption = new FrameworkElementFactory(typeof(TextBlock));
+            caption.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding());
+            caption.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
             Button tabButton = new Button
             {
                 Content = title,
-                Height = 40,
+                ContentTemplate = new DataTemplate { VisualTree = caption },
+                ToolTip = title,
+                MinHeight = 40,
                 FontFamily = new FontFamily("Segoe UI"),
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-                Padding = new Thickness(20, 0, 0, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(20, 10, 12, 10),
                 Margin = new Thickness(0, 0, 0, 2)
             };
             SetTabButtonColors(tabButton, title, isSelected);

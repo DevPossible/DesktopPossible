@@ -139,6 +139,17 @@ public static class FeatureJson
     }
 }
 
+/// <summary>Options hosts provide a bounded viewport; long plugin pages own their scrolling.</summary>
+public class FeatureOptionsPage : ScrollViewer
+{
+    public FeatureOptionsPage()
+    {
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        HorizontalContentAlignment = HorizontalAlignment.Stretch;
+    }
+}
+
 public abstract class OptionsFeature : IAppFeature
 {
     public virtual void Start() { }

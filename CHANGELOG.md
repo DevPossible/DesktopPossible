@@ -14,6 +14,7 @@ release history is preserved in
 
 ### Fixed
 
+- Long plugin Options pages scroll vertically, and navigation captions wrap without clipping.
 - Tray context menus remain beside the pointer on scaled displays, including when
   live menu updates change their size while opening.
 
