@@ -21,11 +21,11 @@ Application capture depends on the target's support for Windows `PrintWindow`; p
 
 ## Windows Tweaks
 
-Search or filter by **Start & taskbar**, **File Explorer**, or **Context menus**. Each card explains the setting, shows its current value and offers explicit Apply. Windows-version checks disable inapplicable controls. Available settings include Start alignment, Task View, taskbar search, filename extensions, hidden files, compact Explorer spacing, Explorer's initial location and a classic-context-menu compatibility override.
+Search or filter by **Start & taskbar**, **File Explorer**, or **Context menus**. Settings appear as compact rows grouped by category. The dropdown shows the configured value; selecting a different value saves it immediately. **Windows default** means no override is set, and choosing it removes the override. An unrecognized value appears as **Custom Windows value** until you choose an option. Opening, searching and filtering the page never changes a setting. Windows-version checks disable inapplicable controls. Available settings include Start alignment, Task View, taskbar search, filename extensions, hidden files, compact Explorer spacing, Explorer's initial location and a classic-context-menu compatibility override.
 
 The classic context menu is marked **Experimental**: Windows builds can ignore the override. Start alignment is separate from moving the taskbar to another screen edge. DesktopPossible does not replace the Windows shell. Some changes require reopening Explorer or signing out; it never forcibly restarts Explorer.
 
-Before writing a value, the plugin saves its original value (including whether it existed) in `WindowsTweaksUndo.json`. **Restore previous** reverses that setting. If another app or Windows changed it in the meantime, restore stops rather than overwriting the new value. **Forget undo** keeps the current value and discards the corresponding history. Disabling the plugin does not undo applied Windows settings.
+Before writing a value, the plugin saves its original value (including whether it existed) in `WindowsTweaksUndo.json`. **Undo** appears beneath changed settings and restores the value from before your first change, even after repeated edits. If another app or Windows changed it in the meantime, undo stops rather than overwriting the new value. **More options (⋯) → Forget undo history** keeps the current value and discards the corresponding history. Cancelled confirmations and failed writes reload the actual configured selection; errors appear beside the affected setting. Disabling the plugin does not undo applied Windows settings.
 
 ## Themes & Backgrounds
 

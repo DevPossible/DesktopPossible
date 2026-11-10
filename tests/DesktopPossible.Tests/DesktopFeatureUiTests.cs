@@ -103,8 +103,8 @@ public class DesktopFeatureUiTests
         scroll.ScrollableHeight.ShouldBeGreaterThan(0);
         scroll.ComputedVerticalScrollBarVisibility.ShouldBe(Visibility.Visible);
         scroll.ScrollToEnd(); LayoutHost();
-        var lastApply = Descendants<Button>(page).Last(b => Equals(b.Content, "Apply"));
-        var bottom = lastApply.TransformToAncestor(host).Transform(new Point(0, lastApply.ActualHeight));
+        var lastChoice = Descendants<ComboBox>(page).Single(b => Equals(b.Tag, "classic-menu"));
+        var bottom = lastChoice.TransformToAncestor(host).Transform(new Point(0, lastChoice.ActualHeight));
         bottom.Y.ShouldBeInRange(0, 450);
         scroll.VerticalOffset.ShouldBeGreaterThan(0);
         scroll.ScrollToTop(); LayoutHost(); scroll.VerticalOffset.ShouldBe(0);
@@ -118,9 +118,9 @@ public class DesktopFeatureUiTests
         {
             var page = new TweaksPage(settings, Path.Combine(root, "undo.json"), 22631, () => { }); page.Refresh(); Layout(page);
             Descendants<TextBox>(page).Single(t => t.TemplatedParent is not ComboBox).Text = "File name extensions"; Layout(page);
-            var choice = Descendants<ComboBox>(page).Last(); choice.SelectedIndex = 0; Click(page, "Apply");
+            var choice = Descendants<ComboBox>(page).Single(c => Equals(c.Tag, "extensions")); choice.SelectedItem = choice.Items.Cast<ComboBoxItem>().Single(c => Equals(c.Content, "Show extensions"));
             var key = TweakCatalog.All.Single(t => t.Id == "extensions").Setting; settings.Read(key).ShouldBe(UserSettingValue.Number(0));
-            Layout(page); Click(page, "Restore previous"); settings.Read(key).Exists.ShouldBeFalse();
+            Layout(page); Click(page, "Undo"); settings.Read(key).Exists.ShouldBeFalse();
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         return Task.CompletedTask;

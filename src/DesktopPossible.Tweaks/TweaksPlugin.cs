@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -18,48 +17,50 @@ public sealed class TweaksPage : FeatureOptionsPage
     private readonly UserSettingsJournal _journal;
     private readonly int _build;
     private readonly Action _notify;
-    private readonly StackPanel _cards = new();
-    private readonly TextBlock _status = FeatureUi.Text("Changes apply to your Windows account. Each change has its own restore action.", 13, FeatureUi.Muted);
+    private readonly StackPanel _groups = new();
+    private readonly TextBlock _status = FeatureUi.Text("Changes save automatically to your Windows account. Some changes need Explorer reopened or a sign-out.", 13, FeatureUi.Muted);
     private readonly TextBox _search;
     private readonly ComboBox _category;
-    public TweaksPage(IUserSettings settings, string journalPath, int build, Action? notify = null)
+    private readonly Func<TweakDefinition, bool> _confirmExperimental;
+    public TweaksPage(IUserSettings settings, string journalPath, int build, Action? notify = null, Func<TweakDefinition, bool>? confirmExperimental = null)
     {
         _settings = settings; _journal = new(settings, journalPath, TweakCatalog.Allowed); _build = build; _notify = notify ?? Notify;
-        var page = FeatureUi.Page("Windows Tweaks", "A guided view of useful Windows settings, with current values and a way back."); Content = page;
-        var controls = new StackPanel();
-        _category = FeatureUi.Choice(controls, "Category", new[] { "All settings", "Start & taskbar", "File Explorer", "Context menus" }, "All settings");
-        _search = FeatureUi.Field(controls, "Find a setting", ""); page.Children.Add(FeatureUi.Card("Explore settings", $"Windows build {build} · Some changes appear after reopening Explorer or signing out.", controls));
-        page.Children.Add(_status); page.Children.Add(_cards);
+        _confirmExperimental = confirmExperimental ?? (tweak => MessageBox.Show(tweak.Description + "\n\nEnable this compatibility override?", "Classic context menu", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes);
+        var page = FeatureUi.Page("Windows Tweaks", "Make Start, File Explorer and context menus work the way you prefer."); Content = page;
+        var filters = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        filters.ColumnDefinitions.Add(new ColumnDefinition()); filters.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+        var searchPanel = new StackPanel { Margin = new Thickness(0, 0, 16, 0) }; var categoryPanel = new StackPanel();
+        _search = FeatureUi.Field(searchPanel, "Find a setting", "");
+        _category = FeatureUi.Choice(categoryPanel, "Category", new[] { "All settings", "Start & taskbar", "File Explorer", "Context menus" }, "All settings");
+        System.Windows.Automation.AutomationProperties.SetName(_search, "Find a setting");
+        System.Windows.Automation.AutomationProperties.SetName(_category, "Category");
+        filters.Children.Add(searchPanel); Grid.SetColumn(categoryPanel, 1); filters.Children.Add(categoryPanel); page.Children.Add(filters);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(_status, System.Windows.Automation.AutomationLiveSetting.Polite);
+        page.Children.Add(_status); page.Children.Add(_groups);
+        page.Children.Add(FeatureUi.Text("Windows default leaves the choice to Windows. Undo restores the value from before your first change here.", 12, FeatureUi.Muted));
         _category.SelectionChanged += (_, _) => Refresh(); _search.TextChanged += (_, _) => Refresh();
         Loaded += (_, _) => Refresh();
     }
     public void Refresh() => FeatureUi.Run(_status, () =>
     {
-        var changes = _journal.Changes(); _cards.Children.Clear();
-        foreach (var tweak in TweakCatalog.All.Where(t => (_category.SelectedIndex == 0 || t.Category == (string)_category.SelectedItem) && (t.Name + t.Description).Contains(_search.Text, StringComparison.OrdinalIgnoreCase)))
+        _journal.Changes(); // Validate recovery data before offering editable controls.
+        _groups.Children.Clear();
+        var matches = TweakCatalog.All.Where(t => (_category.SelectedIndex == 0 || t.Category == (string)_category.SelectedItem) && (t.Name + " " + t.Description).Contains(_search.Text.Trim(), StringComparison.OrdinalIgnoreCase)).GroupBy(t => t.Category).ToArray();
+        foreach (var group in matches)
         {
-            var body = new StackPanel(); bool supported = TweakCatalog.Supported(tweak, _build);
-            body.Children.Add(FeatureUi.Text("Current: " + TweakCatalog.Describe(tweak, _settings.Read(tweak.Setting)), 14));
-            var choice = FeatureUi.Choice(body, "Change to", tweak.Choices, tweak.Choices[0]); choice.IsEnabled = supported;
-            var actions = new WrapPanel(); body.Children.Add(actions);
-            var apply = FeatureUi.Button(actions, "Apply", () => FeatureUi.Run(_status, () =>
-            {
-                if (tweak.Experimental && MessageBox.Show(tweak.Description + "\n\nApply this compatibility override?", "Classic context menu", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-                _journal.Apply(tweak.Setting, ((TweakChoice)choice.SelectedItem).Value); _notify(); _status.Text = "Applied. Reopen Explorer or sign out if Windows has not refreshed yet."; Refresh();
-            }), true); apply.IsEnabled = supported;
-            if (changes.Any(c => c.Setting == tweak.Setting))
-            {
-                FeatureUi.Button(actions, "Restore previous", () => FeatureUi.Run(_status, () => { _journal.Undo(tweak.Setting); _notify(); _status.Text = "Previous value restored."; Refresh(); }));
-                FeatureUi.Button(actions, "Forget undo", () => FeatureUi.Run(_status, () =>
-                {
-                    if (MessageBox.Show("Keep the current Windows value and discard this setting's undo record?", "Forget undo", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-                    _journal.Forget(tweak.Setting); Refresh();
-                }));
-            }
-            if (!supported) body.Children.Add(FeatureUi.Text("Not available on this Windows version.", 13, FeatureUi.Muted));
-            _cards.Children.Add(FeatureUi.Card(tweak.Name + (tweak.Experimental ? " · Experimental" : ""), tweak.Description, body));
+            var heading = FeatureUi.Text(group.Key, 17); heading.FontWeight = FontWeights.SemiBold; heading.Margin = new Thickness(0, 16, 0, 10); _groups.Children.Add(heading);
+            var rows = new StackPanel();
+            foreach (var tweak in group) rows.Children.Add(new TweakSettingRow(tweak, _settings, _journal, _build, Saved, _confirmExperimental));
+            _groups.Children.Add(new Border { Child = rows, Background = OptionsAppearance.Brush("OptionsSurface"), BorderBrush = OptionsAppearance.Brush("OptionsLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 0, 14) });
         }
+        if (matches.Length == 0) _groups.Children.Add(FeatureUi.Text("No matching settings. Try another search or category.", 14, FeatureUi.Muted));
     });
+    private void Saved(string message)
+    {
+        _status.Text = message;
+        try { _notify(); }
+        catch { _status.Text += " Windows could not refresh automatically. Reopen Explorer or sign out."; }
+    }
     private static void Notify() => SendMessageTimeout(new IntPtr(0xffff), 0x001A, IntPtr.Zero, "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", 2, 1000, out _);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wparam, string lparam, uint flags, uint timeout, out IntPtr result);
 }

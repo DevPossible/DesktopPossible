@@ -76,7 +76,14 @@ internal static class DesktopFeaturesProbe
                     }
                     else
                     {
-                        await Render(window, plugin.CreateOptionsPage(), output, id);
+                        var optionsPage = plugin.CreateOptionsPage();
+                        await Render(window, optionsPage, output, id);
+                        if (id == "windows-tweaks" && visualOnly)
+                        {
+                            window.Width = 720; await Render(window, optionsPage, output, "windows-tweaks-compact");
+                            window.Width = 480; window.Height = 650; await Render(window, optionsPage, output, "windows-tweaks-narrow");
+                            window.Width = 1000; window.Height = 800;
+                        }
                         if (id == "sticky-notes")
                         {
                             var editor = (FrameworkElement)Activator.CreateInstance(assembly.GetType("Desktop_Frames.Notes.NoteEditor", true)!, new JObject { ["Title"] = "Project notes", ["Note"] = new JObject { ["Text"] = "A place to collect ideas.\nReview the new desktop plugins.", ["Color"] = 2 } }, "fixture")!;

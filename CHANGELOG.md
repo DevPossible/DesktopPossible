@@ -14,6 +14,9 @@ release history is preserved in
 
 ### Changed
 
+- Windows Tweaks uses compact category groups and directly editable settings instead
+  of per-setting cards with separate current/change values. Selections save immediately,
+  show the actual configured choice, and offer inline undo.
 - Redesigned Options with a resizable window, icon navigation, setting switches,
   choice chips, styled dropdowns, fields, tabs, sliders and scrollbars. Core pages
   and plugin editors share typography, spacing and visible control states.
