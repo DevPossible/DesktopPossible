@@ -6,21 +6,48 @@ using System.Windows.Forms;
 
 namespace Desktop_Frames;
 
-/// <summary>A tray menu anchored after its live content has finished sizing.</summary>
+/// <summary>A tray menu that keeps its physical opening anchor through later layout updates.</summary>
 public class TrayContextMenu : ContextMenuStrip
 {
     private Point _anchor;
+    private bool _opened;
+    private bool _positioning;
 
     protected virtual Point ReadAnchor() => GetPhysicalCursorPos(out var point) ? point : Cursor.Position;
 
     protected override void OnOpening(CancelEventArgs e)
     {
+        _opened = false;
         _anchor = ReadAnchor();
         base.OnOpening(e);
     }
 
     protected override void OnOpened(EventArgs e)
     {
+        base.OnOpened(e);
+        _opened = Visible;
+        if (_opened) PositionAtAnchor();
+    }
+
+    protected override void OnClosed(ToolStripDropDownClosedEventArgs e)
+    {
+        _opened = false;
+        base.OnClosed(e);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        // Forms can resize/reposition a reused menu after Opened (deferred layout,
+        // DPI processing, or live item updates). Correct the final native bounds,
+        // using the original anchor rather than following the moving pointer.
+        if (m.Msg == 0x0047 && _opened && Visible) PositionAtAnchor(); // WM_WINDOWPOSCHANGED
+    }
+
+    private void PositionAtAnchor()
+    {
+        if (_positioning || !IsHandleCreated || IsDisposed) return;
+        _positioning = true;
         // NotifyIcon calculates placement before Opening handlers update menu contents.
         // WPF/Forms can also enter this callback under different DPI contexts. Measure
         // the finished native window and place it using physical pixels throughout.
@@ -33,12 +60,16 @@ public class TrayContextMenu : ContextMenuStrip
             {
                 var location = CalculateLocation(_anchor,
                     new Size(rect.Right - rect.Left, rect.Bottom - rect.Top), monitor.Bounds.ToRectangle());
-                SetWindowPos(Handle, IntPtr.Zero, location.X, location.Y, 0, 0,
-                    0x0001 | 0x0004 | 0x0010); // keep size, Z-order and normal menu activation
+                if (rect.Left != location.X || rect.Top != location.Y)
+                    SetWindowPos(Handle, IntPtr.Zero, location.X, location.Y, 0, 0,
+                        0x0001 | 0x0004 | 0x0010); // keep size, Z-order and normal menu activation
             }
         }
-        finally { if (previous != IntPtr.Zero) SetThreadDpiAwarenessContext(previous); }
-        base.OnOpened(e);
+        finally
+        {
+            if (previous != IntPtr.Zero) SetThreadDpiAwarenessContext(previous);
+            _positioning = false;
+        }
     }
 
     public static Point CalculateLocation(Point anchor, Size size, Rectangle screen)

@@ -23,6 +23,8 @@ release history is preserved in
 
 ### Fixed
 
+- Tray menus retain their opening position through deferred size, DPI and location
+  updates, including repeated openings and live content changes.
 - Long plugin Options pages scroll vertically, and navigation captions wrap without clipping.
 - Tray context menus remain beside the pointer on scaled displays, including when
   live menu updates change their size while opening.
