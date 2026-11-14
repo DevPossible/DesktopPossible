@@ -147,6 +147,22 @@ namespace Desktop_Frames
                 // Apply simple migrations and validation
                 ApplySimpleMigrations();
 
+                // The frame store is shared by portable and installed builds, while their
+                // profile JSON is separate. Another build may have moved our backing files.
+                var migrationHistory = DesktopMigrationRecovery.LoadHistory(new[]
+                {
+                    AppPaths.DataRoot,
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DesktopPossible", "Data")
+                });
+                int recovered = DesktopMigrationRecovery.RepairFrames(_frameData.OfType<JObject>(),
+                    migrationHistory, p => File.Exists(p) || Directory.Exists(p));
+                if (recovered > 0)
+                {
+                    SaveFrameData();
+                    LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.FrameCreation,
+                        $"Recovered {recovered} stale frame item path(s) from desktop migration history.");
+                }
+
                 LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.FrameCreation,
                     $"Successfully loaded {_frameData?.Count ?? 0} frames from JSON");
 
