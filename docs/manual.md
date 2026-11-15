@@ -82,6 +82,8 @@ Frames are containers on your desktop that group related shortcuts and files tog
 
 - Drag and drop existing desktop shortcuts, folders, or files into any frame. This will generate automatically a shortcut for the target.
 
+A profile keeps one icon per backing file or matching shortcut launch action. Repeated drops, paste, and categorization skip existing items. Shortcuts that use different arguments, working folders, or launch settings are kept separate. To change which frame holds an item, use **Move to...**.
+
   **Supported types**
 
 - Shortcuts (.lnk files)
@@ -103,7 +105,9 @@ Frames are containers on your desktop that group related shortcuts and files tog
 
 1. Right-click on any item in a frame
 2. Select "Copy Item" from the context menu
-3. Right-click on any other frame and select "Paste Item"
+3. Switch to the destination profile, then right-click a frame and select "Paste Item"
+
+Pasting an item already present in the current profile is skipped.
 
 ---
 

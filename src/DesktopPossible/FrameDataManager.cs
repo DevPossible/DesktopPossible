@@ -156,7 +156,8 @@ namespace Desktop_Frames
                 });
                 int recovered = DesktopMigrationRecovery.RepairFrames(_frameData.OfType<JObject>(),
                     migrationHistory, p => File.Exists(p) || Directory.Exists(p));
-                if (recovered > 0)
+                int duplicates = RemoveDuplicateItems();
+                if (recovered > 0 || duplicates > 0)
                 {
                     SaveFrameData();
                     LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.FrameCreation,
@@ -235,6 +236,9 @@ namespace Desktop_Frames
         {
             try
             {
+                // OLE moves temporarily contain source and destination entries. The source
+                // removes its entry when the drag returns, then saves the final state.
+                if (!IconDragDropManager.IsOleDragInProgress) RemoveDuplicateItems();
                 var serializedData = new List<JObject>();
 
                 foreach (dynamic frame in _frameData)
@@ -285,6 +289,17 @@ namespace Desktop_Frames
                 LogManager.Log(LogManager.LogLevel.Error, LogManager.LogCategory.Settings,
                     $"Error saving frame data (previous file intact, will retry on next save): {ex.Message}");
             }
+        }
+
+        private static int RemoveDuplicateItems()
+        {
+            if (_frameData == null) return 0;
+            var removed = FrameItemDeduplicator.RemoveDuplicates(_frameData,
+                item => FrameItemDeduplicator.GetIdentity(item, ProfileManager.CurrentProfileDir), ProfileManager.CurrentProfileDir);
+            if (removed.Count > 0)
+                LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.IconHandling,
+                    $"Removed {removed.Count} duplicate frame item entries; backing files were retained.");
+            return removed.Count;
         }
         #endregion
 

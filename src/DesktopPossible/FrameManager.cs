@@ -2148,6 +2148,8 @@ namespace Desktop_Frames
         {
             try
             {
+                if (FrameItemDeduplicator.Contains(FrameDataManager.FrameData,
+                    new JObject { ["Filename"] = url }, ProfileManager.CurrentProfileDir)) return;
                 // Create shortcuts directory if it doesn't exist
                 if (!System.IO.Directory.Exists("Shortcuts"))
                 {
@@ -7646,6 +7648,13 @@ namespace Desktop_Frames
                             // --- DATA FRAME LOGIC ---
                             if (frame.ItemsType?.ToString() == "Data")
                             {
+                                if ((!IconDragDropManager.IsOleDragInProgress || dropIsCopy) &&
+                                    FrameItemDeduplicator.Contains(FrameDataManager.FrameData,
+                                        new JObject { ["Filename"] = droppedFile }, ProfileManager.CurrentProfileDir))
+                                {
+                                    e.Effects = DragDropEffects.None;
+                                    continue;
+                                }
                                 // Data frames are folder-backed: the item's backing file lives in the
                                 // frame's own store folder and Filename is its ABSOLUTE path — unless
                                 // "Keep framed items on the Desktop" is on: then the item is a file on
@@ -8799,6 +8808,8 @@ namespace Desktop_Frames
             try
             {
                 if (frame == null || sourceItem == null || targetList == null) return false;
+                if (FrameItemDeduplicator.Contains(FrameDataManager.FrameData, sourceItem,
+                    ProfileManager.CurrentProfileDir)) return false;
 
                 string filename = sourceItem["Filename"]?.ToString() ?? "";
                 string resolved = System.IO.Path.IsPathRooted(filename)
