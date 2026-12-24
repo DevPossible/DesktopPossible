@@ -45,6 +45,12 @@ public static class FrameTitleBar
         if (Controllers.TryGetValue(window, out var controller)) controller.SetMode(mode);
     }
 
+    /// <summary>A rolled-up frame is only its title strip, so the title shows whatever the mode.</summary>
+    public static void SetRolled(Window window, bool rolled)
+    {
+        if (Controllers.TryGetValue(window, out var controller)) controller.SetRolled(rolled);
+    }
+
     public static void Refresh(string frameId)
     {
         if (Application.Current == null) return;
@@ -69,6 +75,7 @@ public static class FrameTitleBar
         private FrameTitleBarMode _mode;
         private bool _hovered;
         private bool _menuOpen;
+        private bool _rolled;
 
         public Controller(Window window, FrameworkElement title, FrameTitleBarMode mode)
         {
@@ -85,8 +92,8 @@ public static class FrameTitleBar
         public void SetMode(FrameTitleBarMode mode)
         {
             _mode = mode; _title.Margin = _margin;
-            _title.Visibility = mode == FrameTitleBarMode.Hide ? Visibility.Collapsed : Visibility.Visible;
-            if (mode == FrameTitleBarMode.ShowOnHover)
+            _title.Visibility = EffectiveMode == FrameTitleBarMode.Hide ? Visibility.Collapsed : Visibility.Visible;
+            if (EffectiveMode == FrameTitleBarMode.ShowOnHover)
             {
                 _title.Measure(new Size(double.IsFinite(_window.Width) ? _window.Width : 1024, double.PositiveInfinity));
                 // A negative bottom margin removes the docked header's reserved space. Z-order
@@ -96,9 +103,13 @@ public static class FrameTitleBar
             Update();
         }
 
+        public void SetRolled(bool rolled) { _rolled = rolled; SetMode(_mode); }
+
+        private FrameTitleBarMode EffectiveMode => _rolled ? FrameTitleBarMode.Show : _mode;
+
         private void Update()
         {
-            bool visible = _mode == FrameTitleBarMode.Show || _mode == FrameTitleBarMode.ShowOnHover &&
+            bool visible = EffectiveMode == FrameTitleBarMode.Show || EffectiveMode == FrameTitleBarMode.ShowOnHover &&
                 (_hovered || _menuOpen || _title.IsKeyboardFocusWithin);
             _title.Opacity = visible ? 1 : 0;
             _title.IsHitTestVisible = visible;

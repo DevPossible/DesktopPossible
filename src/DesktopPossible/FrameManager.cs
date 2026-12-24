@@ -477,6 +477,16 @@ namespace Desktop_Frames
         }
 
         /// <summary>
+        /// Keeps the title on screen while a frame is rolled up. Text frames are excluded: they
+        /// size themselves to their text and are click-through while their title is hidden.
+        /// </summary>
+        private static void SetRolledTitle(Window win, bool rolled)
+        {
+            object frame = FrameDataManager.FindFrameById(win.Tag?.ToString());
+            if (!TextFramemanager.IsTextFrame(frame)) FrameTitleBar.SetRolled(win, rolled);
+        }
+
+        /// <summary>
         /// Drops every per-frame cache/timer entry for a frame whose window is going away
         /// (delete or partial reload). Without this the static dictionaries rooted the closed
         /// window (title label, heart TextBlock) and the auto-roll timer kept ticking forever.
@@ -5647,6 +5657,7 @@ namespace Desktop_Frames
                     LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.FrameCreation, $"Applied rolled-up state for frame '{frame.Title}' on load: Height={targetHeight}");
                 }
                 win.Height = targetHeight;
+                SetRolledTitle(win, isRolled);
                 // Apply WrapPanel visibility
                 var border = win.Content as Border;
                 if (border != null)
@@ -5856,6 +5867,7 @@ namespace Desktop_Frames
 
                     _autoRolledFrames.Add(frameIdForTimer);
                     _framesInTransition.Add(frameIdForTimer);
+                    SetRolledTitle(win, true);
 
                     double currentHeight = win.Height;
                     double targetHeight = 28;
@@ -5908,6 +5920,7 @@ namespace Desktop_Frames
                     {
                         _autoRolledFrames.Remove(frameIdForTimer);
                         _framesInTransition.Add(frameIdForTimer);
+                        SetRolledTitle(win, false);
 
                         var currentFrame = FrameDataManager.FrameData.FirstOrDefault(f => f.Id?.ToString() == frameIdForTimer);
                         double unrolledHeight = currentFrame != null ? ToDoubleInvariant(currentFrame.UnrolledHeight?.ToString(), 130) : 130;
@@ -6901,6 +6914,7 @@ namespace Desktop_Frames
                         // ROLLUP: Use frame data height (always current)
                         // DebugLog("ACTION", frameId, "Starting ROLLUP");
                         _framesInTransition.Add(frameId);
+                        SetRolledTitle(win, true);
                         // DebugLog("TRANSITION", frameId, "Added to transition state");
                         // FINAL FIX: Use frame data height which is always accurate from SizeChanged handler
                         double currentHeight = frameHeight;
@@ -6969,6 +6983,7 @@ namespace Desktop_Frames
                         double unrolledHeight = ToDoubleInvariant(currentFrame.UnrolledHeight?.ToString(), 130);
                         // // DebugLog("ACTION", frameId, $"Starting ROLLDOWN to {unrolledHeight:F1}");
                         _framesInTransition.Add(frameId);
+                        SetRolledTitle(win, false);
                         // DebugLog("TRANSITION", frameId, "Added to transition state");
                         IDictionary<string, object> frameDict = currentFrame as IDictionary<string, object> ?? ((JObject)currentFrame).ToObject<IDictionary<string, object>>();
                         frameDict["IsRolled"] = "false";

@@ -17,6 +17,11 @@ release history is preserved in
 - Smaller downloads: plugins share the Windows SDK library already in the main app instead of
   each shipping a copy, which cuts the portable zip by about 30%.
 
+### Fixed
+
+- A rolled-up frame whose title bar is hidden or shown on hover now shows its title, instead of a
+  cut-off strip of its content that could not be opened again.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
