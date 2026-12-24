@@ -12,6 +12,11 @@ release history is preserved in
 
 ## [Unreleased]
 
+### Changed
+
+- Smaller downloads: plugins share the Windows SDK library already in the main app instead of
+  each shipping a copy, which cuts the portable zip by about 30%.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
