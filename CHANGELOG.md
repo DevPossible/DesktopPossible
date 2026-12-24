@@ -12,6 +12,8 @@ release history is preserved in
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-24
+
 ### Changed
 
 - Smaller downloads: plugins share the Windows SDK library already in the main app instead of
