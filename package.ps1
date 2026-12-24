@@ -28,7 +28,7 @@
     Skip building the MSI installer (zip only).
 
 .PARAMETER Sign
-    Authenticode-sign the published exe and the MSI with Azure Trusted Signing
+    Authenticode-sign the published exe, our plugin DLLs and the MSI with Azure Trusted Signing
     (account DevPossible, certificate profile CodeSigning). Windows only - the
     signing APIs are Win32 - so the Linux CI packaging job never passes it and
     the release artifacts are signed on Windows via upload-msi.ps1. Requires
@@ -219,13 +219,16 @@ try {
     }
     Write-Host "  [OK] Published to $publishDir" -ForegroundColor Green
 
-    # Sign the published exe BEFORE archiving and before the MSI build, so the zip
-    # and the installer both carry the signed binary.
+    # Sign the published exe and our plugin DLLs BEFORE archiving and before the MSI
+    # build, so the zip and the installer both carry the signed binaries.
     if ($Sign) {
         Write-Host "`n=== Signing ($SigningAccount / $SigningCertificateProfile) ===" -ForegroundColor Cyan
         & dotnet tool restore
         if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed (sign)" }
         Invoke-ArtifactSigning -Path (Join-Path $publishDir "$ProjectName.exe")
+        $pluginDlls = @(Get-ChildItem (Join-Path $publishDir 'Plugins') -Recurse -File -Filter "$ProjectName.*.dll")
+        if ($pluginDlls.Count -eq 0) { throw "No plugin DLLs found to sign in '$publishDir'." }
+        foreach ($dll in $pluginDlls) { Invoke-ArtifactSigning -Path $dll.FullName }
     } else {
         Write-Host "  [SKIP] Code signing (no -Sign)" -ForegroundColor DarkGray
     }
