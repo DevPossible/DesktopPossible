@@ -62,7 +62,7 @@
         <File Source="$(PublishDir)\CHANGELOG.md" />
       </Component>
       <Files Include="$(PublishDir)\Plugins\**" Directory="INSTALLFOLDER" Subdirectory="Plugins">
-        <Exclude Files="**\*.pdb" />
+        <Exclude Files="$(PublishDir)\Plugins\**\*.pdb" />
       </Files>
     </ComponentGroup>
 
