@@ -1422,6 +1422,8 @@ namespace Desktop_Frames
         {
             try
             {
+                if (FrameItemDeduplicator.Contains(FrameDataManager.FrameData,
+                    new JObject { ["Filename"] = item.Path }, ProfileManager.CurrentProfileDir)) return false;
                 bool isShortcut = item.Ext == ".lnk" || item.Ext == ".url";
 
                 string fullTarget;

@@ -6,6 +6,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace Desktop_Frames
@@ -100,7 +101,7 @@ namespace Desktop_Frames
                         $"Binary parsing failed for Unicode shortcut {shortcutPath}: {ex.Message}");
                 }
 
-                // Method 3: Final fallback - try original Utility method
+                // Method 3: Try original Utility method
                 try
                 {
                     string fallbackPath = Utility.GetShortcutTarget(shortcutPath);
@@ -114,7 +115,20 @@ namespace Desktop_Frames
                 catch (Exception ex)
                 {
                     LogManager.Log(LogManager.LogLevel.Error, LogManager.LogCategory.IconHandling,
-                        $"All methods failed for Unicode shortcut {shortcutPath}: {ex.Message}");
+                        $"Original shortcut fallback failed for {shortcutPath}: {ex.Message}");
+                }
+
+                // PIDL/known-folder shortcuts can have an empty WScript TargetPath even
+                // though Explorer resolves them. Ask the shell before declaring them dead.
+                try
+                {
+                    string shellTarget = GetShellShortcutTarget(shortcutPath);
+                    if (!string.IsNullOrEmpty(shellTarget)) return shellTarget;
+                }
+                catch (Exception ex)
+                {
+                    LogManager.Log(LogManager.LogLevel.Debug, LogManager.LogCategory.IconHandling,
+                        $"Shell target resolution failed for {shortcutPath}: {ex.Message}");
                 }
 
                 LogManager.Log(LogManager.LogLevel.Error, LogManager.LogCategory.IconHandling,
@@ -128,6 +142,42 @@ namespace Desktop_Frames
                 return string.Empty;
             }
         }
+
+        private static string GetShellShortcutTarget(string shortcutPath)
+        {
+            object shell = null, folder = null, item = null;
+            try
+            {
+                string fullPath = Path.GetFullPath(shortcutPath);
+                shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!);
+                folder = ((dynamic)shell).Namespace(Path.GetDirectoryName(fullPath));
+                if (folder == null) return string.Empty;
+                item = ((dynamic)folder).ParseName(Path.GetFileName(fullPath));
+                if (item == null) return string.Empty;
+                string parsingPath = ((dynamic)item).ExtendedProperty("System.Link.TargetParsingPath") as string;
+                return ShellParsingPath.Resolve(parsingPath, ResolveKnownFolder);
+            }
+            finally
+            {
+                if (item != null) Marshal.ReleaseComObject(item);
+                if (folder != null) Marshal.ReleaseComObject(folder);
+                if (shell != null) Marshal.ReleaseComObject(shell);
+            }
+        }
+
+        private static string ResolveKnownFolder(Guid id)
+        {
+            IntPtr path = IntPtr.Zero;
+            try
+            {
+                return SHGetKnownFolderPath(ref id, 0, IntPtr.Zero, out path) >= 0
+                    ? Marshal.PtrToStringUni(path) : null;
+            }
+            finally { if (path != IntPtr.Zero) Marshal.FreeCoTaskMem(path); }
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHGetKnownFolderPath(ref Guid id, uint flags, IntPtr token, out IntPtr path);
         #endregion
 
         /// <summary>

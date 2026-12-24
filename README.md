@@ -33,19 +33,29 @@ DesktopPossible creates **virtual frames** on your desktop, letting you group an
 
 Everything below was added in this fork and is not in Desktop Frames +.
 
+- **What's New:** the full bundled changelog in an offline dialog, available from About and shown once after updates by default. Toggle automatic display in General or in the dialog. See [What's New](docs/whats-new.md).
+
+- **Desktop Widgets plugin:** choose Calculator, Calendar, Contact card, Map or Web page from a library, then configure it through its own settings form. Frames show self-contained controls without browser navigation chrome. Add custom widgets and their options pages to the library. Enable **Desktop Widgets** in **Options → Plugins/Features**; see the [widget guide](docs/desktop-widgets.md). Requires the WebView2 Runtime.
+
+- **Hardware monitoring:** shared CPU, memory, thermal, fan, and other sensor monitors with independent 1–3600 second intervals; number, bar, gauge, and history displays; configurable visual, popup, sound, Pushbullet, and process alerts. In-memory history retains eight hours of detailed samples plus seven days of hourly summaries. Configure it in **Options → Monitoring**; see the [monitoring guide](docs/hardware-monitoring.md).
 - **Text frames (BGInfo-style):** live text painted straight onto the wallpaper from a template of tokens — `{ComputerName}`, `{UserName}`, `{OS}`, `{CPU}`, `{CPUUsage}`, `{RAMUsed}`, `{RAMUsage}`, `{IP}`, `{ExternalIP}`, `{Disks}`, `{Uptime}`, `{Date:fmt}`, `{Time:fmt}`, `{Profile}` and more — with font, colour, alignment, draw mode (Normal / Shadow / Glow / Outline / Emboss / Engrave), opacity and a per-frame refresh interval. Chrome-less and click-through, always beneath the other frames. Managed from **Options → Text Frames**; the Default profile seeds a System Info frame in the top-right corner.
 - **Profiles follow your virtual desktops:** turn on *Automatically Switch Profiles with Virtual Desktop* and the profile whose name matches the Windows virtual desktop (e.g. "Work", or "Desktop 2" for unnamed ones) activates as you switch with `Win + Ctrl + ←/→`; desktops with no matching profile fall back to Default. No rules to configure.
 - **One-click desktop categorization:** tray → *Sort Desktop into Categories* classifies every loose desktop icon (a 256-app known list, product-name rules, game-store / VR / protocol heuristics, then winget and Chocolatey tag lookups) and files it into Productivity, Utilities, Games, VR, Developer Tools, Security, Media, Documents, Images or Other frames — created only when needed and auto-placed in free screen space. *Enable Auto-Organize* keeps doing it for new arrivals. Unclassified items are never moved.
 - **Frames own real files:** drop a document or picture into a frame and the file moves into the frame's own folder (hold `Ctrl` to copy) and opens through the shell directly — no shortcut wrapping. Deleting a frame that holds files asks whether to move them back to the desktop or delete them (typed confirmation), and **Empty Frames to Desktop** puts everything back across all profiles in one go.
 - **Edit Frames Mode:** frames are locked in place and size by default; one toggle (tray menu or any frame's right-click) makes them movable and resizable, with grid snapping while you drag.
-- **Free grid placement:** Data frames are a grid — put each icon exactly where you want it, gaps included, with a live preview while dragging; `Ctrl`-drag clones an icon. The classic auto-flow layout is one un-tick away (*Free arrange*).
+- **Free grid placement:** Data frames are a grid — put each icon exactly where you want it, gaps included, with a live preview while dragging. The classic auto-flow layout is one un-tick away (*Free arrange*).
+- **No duplicate frame icons:** each profile keeps one entry per backing file or matching shortcut launch action. Repeated drops, paste, and categorization skip existing items; different arguments, working folders, and launch settings stay distinct.
 - **Explorer-like drag-and-drop:** dropping a shortcut moves it (`Ctrl` copies, with the standard + badge); dragging out hands the file to Explorer.
 - **Native shell context menu on icons:** right-click an icon and get the full Windows menu — *Open with*, *Send to*, shell extensions, *Properties* (`Shift` for extended verbs) — with DesktopPossible's own actions appended.
 - **Send to Profile**, **Arrange Frames** (auto-size and tile every frame), **Arrange Now**, and a *Transparent* colour plus per-frame **Title Bar Color**.
-- **Options apply instantly** — no Save/Cancel.
+- **General options apply instantly.** Monitor and frame editors have explicit Save buttons.
 - **MSI installer** alongside the portable zip (Program Files + Start Menu, data in `%LocalAppData%`, in-place upgrades), and a quiet **update check** against GitHub releases: a link in Options, a dot on the tray icon, the latest version on the About page — never a pop-up.
 - **Chameleon mode that keeps up:** frames re-tint when the wallpaper changes, including slideshows and Windows Spotlight.
 - Tunable idle behaviour: wake-up hover delay before a faded frame reappears; click-to-raise keeps frames ordered among themselves.
+
+Additional optional [desktop plugins](docs/desktop-plugins.md) provide sticky notes and checklists,
+screen capture with review, reversible Windows tweaks, and a theme studio with static/video/web/app
+backgrounds plus Windows colors, sounds, cursors and classic system fonts.
 
 ### Inherited from Desktop Frames +
 
@@ -95,6 +105,9 @@ The project targets **.NET 10** (`net10.0-windows10.0.19041.0`) and builds with 
 | [User Manual](docs/manual.md) | Full feature walkthrough — frames, customization, settings |
 | [Tips & Tricks](docs/tips.md) | Power-user features: portal filters, profiles |
 | [Advanced Tweaks](docs/tweaks.md) | JSON-level configuration tweaks |
+| [Hardware Monitoring](docs/hardware-monitoring.md) | Sensors, displays, thermal alerts, Pushbullet, history, and troubleshooting |
+| [Plugins and Features](docs/plugins.md) | Optional loading, feature pages, restart behavior, and extension API |
+| [Monitoring Development](docs/hardware-monitoring-development.md) | Runtime contracts, helper isolation, storage, and tests |
 | [Upstream Version History](docs/upstream-version-history.md) | Pre-fork release history from the upstream project |
 
 ## Contributing

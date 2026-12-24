@@ -263,6 +263,12 @@ namespace Desktop_Frames
                     throw new FileNotFoundException($"Source shortcut file not found: {sourceFilePath}");
                 }
 
+                var candidate = (JObject)((JObject)pastedItem).DeepClone();
+                candidate["Filename"] = Path.GetExtension(sourceFilePath).Equals(".lnk", StringComparison.OrdinalIgnoreCase) ||
+                    Path.GetExtension(sourceFilePath).Equals(".url", StringComparison.OrdinalIgnoreCase) ? sourceFilePath : originalFilePath;
+                if (FrameItemDeduplicator.Contains(FrameDataManager.FrameData, candidate,
+                    ProfileManager.CurrentProfileDir)) return;
+
                 string newFilePath = FrameStore.MoveIntoFrame(targetFrame, sourceFilePath, copy: true);
                 string newFileName = Path.GetFileName(newFilePath);
                 LogManager.Log(LogManager.LogLevel.Debug, LogManager.LogCategory.FrameUpdate,

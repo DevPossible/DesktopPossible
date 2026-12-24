@@ -16,6 +16,7 @@ namespace Desktop_Frames
     {
         private TrayManager _trayManager;
         private TargetChecker _targetChecker;
+        private bool _sensorHostMode;
 
         // Registry trigger channel reader: a second launch writes a trigger (wake or CMD_DRAW)
         // to the registry and exits; this instance polls for it once per second.
@@ -24,6 +25,12 @@ namespace Desktop_Frames
 
         private void Application_Startup(object sender, StartupEventArgs e)
         {
+            if (PluginManager.TryRunCommand(e.Args, out int featureExitCode))
+            {
+                _sensorHostMode = true;
+                Shutdown(featureExitCode);
+                return;
+            }
             // Icon guard mode (see DesktopIconParker): no UI, no profile, no single-instance
             // check — just wait for the app to exit and put back any icons it left parked.
             if (e.Args.Length == 2 && e.Args[0] == DesktopIconParker.GuardArgument && int.TryParse(e.Args[1], out int guardedPid))
@@ -127,6 +134,7 @@ namespace Desktop_Frames
                     // Initialize TrayManager BEFORE frames
                     _trayManager = new TrayManager();
                     _trayManager.InitializeTray();
+                    PluginManager.Start();
 
          
 
@@ -215,6 +223,8 @@ namespace Desktop_Frames
                     // Keep the idle memory footprint low: trim the working set after startup
                     // and periodically thereafter.
                     MemoryOptimizer.Start();
+                    if (!isDrawStartup)
+                        Dispatcher.BeginInvoke(new Action(WhatsNew.HandleStartup), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
                     // --- Registry trigger channel reader ---
                     // A second launch (single-instance loser, or the desktop context menu's
@@ -290,6 +300,8 @@ namespace Desktop_Frames
 
         protected override void OnExit(ExitEventArgs e)
         {
+            if (_sensorHostMode) { base.OnExit(e); return; }
+            PluginManager.Stop();
             // Frame position/size saves are debounced (500ms) — flush any pending save
             // so the last move/resize before exit is never lost.
             try { Framemanager.FlushPendingFrameSave(); } catch { }

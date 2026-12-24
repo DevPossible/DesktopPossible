@@ -293,6 +293,12 @@ namespace Desktop_Frames
             CreateSection(contentStack, "About", "Organize your desktop like magic!",
                 "DesktopPossible creates virtual frames on your desktop, allowing you to group and organize icons in a clean and convenient way.", 20);
 
+            // Offline release notes are available independently of update checks and plugins.
+            var whatsNewButton = new Button { Content = "What's New…", FontSize = 14, Padding = new Thickness(14, 8, 14, 8),
+                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 20) };
+            whatsNewButton.Click += (_, _) => WhatsNew.Show(Window.GetWindow(whatsNewButton));
+            contentStack.Children.Add(whatsNewButton);
+
             // Credits Section
             CreateSection(contentStack, "Credits", null,
                 "DesktopPossible is a hard fork of Desktop Frames + by Nikos Georgousis (limbo666), which was originally created by HakanKokcu under the name BirdyFences.\n\nDesktopPossible is maintained by DevPossible.", 20);

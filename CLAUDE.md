@@ -50,8 +50,8 @@ and all COM interop (Windows Script Host `WScript.Shell` for .lnk shortcuts,
 | `./test-full.ps1` | Run the full test suite |
 | `./start-app.ps1` | Build (unless `-NoBuild`) and launch the app |
 | `./package.ps1` | Produce the self-contained single-file portable zip and (on Windows) the MSI installer; add `-Sign` to Authenticode-sign both |
-| `./upload-msi.ps1` | **User-only** — after a release pipeline: build the *signed* MSI and zip on Windows and attach them to the GitHub release |
-| `./create-release.ps1` | **User-only** — triggers a release (never run this) |
+| `./upload-msi.ps1` | After a release pipeline: build the *signed* MSI and zip on Windows and attach them to the GitHub release |
+| `./create-release.ps1` | Build, test, merge `develop` to `main` and push, which triggers a release; `-Yes` skips the prompt |
 | `./scripts/get-version.ps1` / `.sh` | Calculate next semver from conventional commits |
 
 ## 4. Repository Layout
@@ -201,15 +201,16 @@ Versions are calculated by `scripts/get-version.ps1` from conventional commits.
 Tags (`vX.Y.Z`) are created **by CI only**. Never hand-edit version numbers in
 project files, manifests, or tags.
 
-## 7. Release Policy (verbatim rules)
-
-**Do NOT push `main`. Do NOT run `create-release.ps1`.**
+## 7. Release Policy
 
 1. Commit work to `develop` (the integration branch).
-2. `main` is release-only; CI mirrors it (plus tags and releases) to GitHub.
-3. The user triggers releases — never automate or initiate one yourself.
-4. After the pipeline creates the GitHub release, the user runs `upload-msi.ps1`
-   on Windows to attach the signed installer **and** the signed zip (which
+2. `main` is release-only: every push to it releases automatically. CI computes the
+   version, tags it, mirrors to GitHub and publishes the GitHub release.
+3. When the user asks for a release, run it end to end: wait for a green `develop`
+   pipeline, run `./create-release.ps1 -Yes`, then watch the `main` pipeline. Do not
+   release unprompted.
+4. After the pipeline creates the GitHub release, check out the release tag and run
+   `upload-msi.ps1` on Windows to attach the signed installer **and** the signed zip (which
    replaces the unsigned zip the Linux pipeline attached). A release is not
    finished until that step has run — until then the only published artifact is
    an unsigned zip.

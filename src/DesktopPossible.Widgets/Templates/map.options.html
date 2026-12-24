@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Map settings</title>
+<style>body{font:15px system-ui;color:#18243a;margin:20px}label{display:block;margin:15px 0}input{display:block;padding:8px;margin-top:5px}p{color:#64748b}</style>
+<h2>Map</h2><p>Center an OpenStreetMap view on these coordinates. Requires internet access.</p>
+<label>Latitude (−85 to 85)<input id="latitude" type="number" step="any" min="-85" max="85"></label><label>Longitude (−180 to 180)<input id="longitude" type="number" step="any" min="-180" max="180"></label><label>Zoom (1 to 18)<input id="zoom" type="number" min="1" max="18" step="1"></label>
+<script>window.desktopWidgetOptions={load(options){for(const key of ['latitude','longitude','zoom'])document.getElementById(key).value=options[key]},save(){const result={};for(const key of ['latitude','longitude','zoom']){const input=document.getElementById(key);if(!input.value||!input.checkValidity())throw Error('Enter a valid '+key+'.');result[key]=Number(input.value)}return result}};</script></html>

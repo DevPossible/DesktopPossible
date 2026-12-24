@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Calculator settings</title>
+<style>body{font:15px system-ui;color:#18243a;margin:20px}label{display:block;margin:20px 0}p{color:#64748b}input[type=color]{display:block;margin-top:8px;width:80px;height:40px}</style>
+<h2>Calculator</h2><p>Choose how your calculator looks.</p>
+<label>Accent color <input id="accent" type="color" value="#315ce8"></label><label><input id="help" type="checkbox" checked> Show keyboard shortcuts</label>
+<script>window.desktopWidgetOptions={load(options){document.querySelector('#accent').value=options.accent||'#315ce8';document.querySelector('#help').checked=options.showKeyboardHelp!==false},save(){return {accent:document.querySelector('#accent').value,showKeyboardHelp:document.querySelector('#help').checked}}};</script></html>

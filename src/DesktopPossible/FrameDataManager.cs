@@ -147,6 +147,23 @@ namespace Desktop_Frames
                 // Apply simple migrations and validation
                 ApplySimpleMigrations();
 
+                // The frame store is shared by portable and installed builds, while their
+                // profile JSON is separate. Another build may have moved our backing files.
+                var migrationHistory = DesktopMigrationRecovery.LoadHistory(new[]
+                {
+                    AppPaths.DataRoot,
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DesktopPossible", "Data")
+                });
+                int recovered = DesktopMigrationRecovery.RepairFrames(_frameData.OfType<JObject>(),
+                    migrationHistory, p => File.Exists(p) || Directory.Exists(p));
+                int duplicates = RemoveDuplicateItems();
+                if (recovered > 0 || duplicates > 0)
+                {
+                    SaveFrameData();
+                    LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.FrameCreation,
+                        $"Recovered {recovered} stale frame item path(s) from desktop migration history.");
+                }
+
                 LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.FrameCreation,
                     $"Successfully loaded {_frameData?.Count ?? 0} frames from JSON");
 
@@ -219,6 +236,9 @@ namespace Desktop_Frames
         {
             try
             {
+                // OLE moves temporarily contain source and destination entries. The source
+                // removes its entry when the drag returns, then saves the final state.
+                if (!IconDragDropManager.IsOleDragInProgress) RemoveDuplicateItems();
                 var serializedData = new List<JObject>();
 
                 foreach (dynamic frame in _frameData)
@@ -269,6 +289,17 @@ namespace Desktop_Frames
                 LogManager.Log(LogManager.LogLevel.Error, LogManager.LogCategory.Settings,
                     $"Error saving frame data (previous file intact, will retry on next save): {ex.Message}");
             }
+        }
+
+        private static int RemoveDuplicateItems()
+        {
+            if (_frameData == null) return 0;
+            var removed = FrameItemDeduplicator.RemoveDuplicates(_frameData,
+                item => FrameItemDeduplicator.GetIdentity(item, ProfileManager.CurrentProfileDir), ProfileManager.CurrentProfileDir);
+            if (removed.Count > 0)
+                LogManager.Log(LogManager.LogLevel.Info, LogManager.LogCategory.IconHandling,
+                    $"Removed {removed.Count} duplicate frame item entries; backing files were retained.");
+            return removed.Count;
         }
         #endregion
 

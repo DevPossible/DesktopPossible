@@ -42,6 +42,8 @@ namespace Desktop_Frames
         public static bool ShowBackgroundImageOnPortalFrames { get; set; } = true;
         public static bool UseRecycleBin { get; set; } = true;
         public static bool ShowInTray { get; set; } = true;
+        public static bool ShowWhatsNewOnUpdate { get; set; } = true;
+        public static string LastWhatsNewVersion { get; set; } = "";
         public static int TintValue { get; set; } = 85;
         public static int MenuTintValue { get; set; } = 30;
         public static int MenuIcon { get; set; } = 0;
@@ -260,6 +262,8 @@ namespace Desktop_Frames
                 KeepFramedItemsOnDesktop,
                 ShowBackgroundImageOnPortalFrames,
                 ShowInTray,
+                ShowWhatsNewOnUpdate,
+                LastWhatsNewVersion,
                 UseRecycleBin,
                 TintValue,
                 MenuTintValue,
@@ -354,6 +358,8 @@ namespace Desktop_Frames
             try { KeepFramedItemsOnDesktop = data.KeepFramedItemsOnDesktop ?? true; } catch { KeepFramedItemsOnDesktop = true; }
             try { ShowBackgroundImageOnPortalFrames = data.ShowBackgroundImageOnPortalFrames ?? true; } catch { ShowBackgroundImageOnPortalFrames = true; }
             try { ShowInTray = data.ShowInTray ?? true; } catch { ShowInTray = true; }
+            try { ShowWhatsNewOnUpdate = data.ShowWhatsNewOnUpdate ?? true; } catch { ShowWhatsNewOnUpdate = true; }
+            try { LastWhatsNewVersion = data.LastWhatsNewVersion ?? ""; } catch { LastWhatsNewVersion = ""; }
             try { UseRecycleBin = data.UseRecycleBin ?? true; } catch { UseRecycleBin = true; }
             try { TintValue = data.TintValue ?? 85; } catch { TintValue = 85; }
             try { MenuTintValue = data.MenuTintValue ?? 30; } catch { MenuTintValue = 30; }

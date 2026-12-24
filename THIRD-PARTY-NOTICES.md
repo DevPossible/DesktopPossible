@@ -26,6 +26,19 @@ manifest.
 - Repository: https://github.com/JamesNK/Newtonsoft.Json
 - License: https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md
 
+## Microsoft Edge WebView2 SDK (Desktop Widgets plugin)
+
+**License:** BSD 3-Clause (Microsoft).
+
+The optional Desktop Widgets plugin redistributes `Microsoft.Web.WebView2` 1.0.4314.35,
+including managed controls and the native loader. Its complete license and bundled
+dependency notices are in [WEBVIEW2-NOTICES.txt](src/DesktopPossible.Widgets/WEBVIEW2-NOTICES.txt),
+also shipped inside `Plugins/Widgets`. The Evergreen browser runtime is installed
+separately and is not bundled with DesktopPossible.
+
+- Package: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4314.35
+- Documentation: https://learn.microsoft.com/en-us/microsoft-edge/webview2/
+
 ## Windows Script Host / Shell32 (COM)
 
 The application references the Windows Script Host object model

@@ -15,10 +15,23 @@ DesktopPossible is a powerful desktop organization tool that creates virtual "Fr
 
 ## Getting Started
 
+### What's New after updates
+
+The complete bundled changelog is available from **About → What's New…**. It opens once on the first normal launch of a new version by default. Change **Show What's New on first run after an update** in General or at the bottom of the dialog. See [What's New](whats-new.md).
+
+### Options appearance and navigation
+
+Options uses an independently scrollable navigation rail and content area. Resize
+the window from its edges; long section names wrap. General, Style & FX and other
+settings use trailing switches for on/off choices, sliders with exact numeric
+values, and dropdowns for named choices. Keyboard focus, selected choices and
+disabled controls have distinct states. Plugin pages and their editors share the
+same control styling; desktop frame appearance remains independently configured.
+
 ### System Requirements
 
 - Windows 10 or Windows 11
-- Nothing else: the download is self-contained (.NET 10 is bundled)
+- The download is self-contained (.NET 10 is bundled); Desktop Widgets and video/web backgrounds in Themes require Microsoft Edge WebView2 Runtime.
 
 
 ### First Launch
@@ -32,6 +45,10 @@ When you first start DesktopPossible, the application will:
 
 ## Core Features
 
+### Optional desktop plugins
+
+Enable **Sticky Notes**, **Screen Capture**, **Windows Tweaks**, and **Themes & Backgrounds** individually in **Plugins/Features**. Each adds its own Options page. See the [desktop plugins guide](desktop-plugins.md) for the notes library, capture workflow, reversible Windows settings and theme studio, including live background requirements and theme component support.
+
 ### 1. Creating Frames
 
 **What are Frames?**
@@ -39,15 +56,18 @@ Frames are containers on your desktop that group related shortcuts and files tog
 
 **frame Types:**
 
+- **Web Widget Frames**: Interactive websites or HTML/JavaScript apps. Enable Desktop Widgets in Options → Plugins/Features, then configure frames in its own Options page. See the [desktop widgets guide](desktop-widgets.md).
+
 - **Frames (Data Frames)**: Regular containers for shortcuts targeting files or folders and web links
 - **Portal Frames**: Special Frames mirroring the contents of folders, with navigation, filters and an Explorer-style Details view
 - **Image Frames**: Frames that display a picture (pasted, or copied from / linked to a file)
 - **Text Frames**: Chromeless live text drawn straight onto the wallpaper, with tokens such as `{ComputerName}`, `{IP}`, `{CPUUsage}`, `{RAMUsage}`, `{Uptime}`, `{Date}`, `{Time}`, `{Profile}` (managed from Options → Text Frames)
+- **Monitoring Frames**: Hardware readings as numbers, bars, gauges, or history charts, with per-reading update intervals and configurable alerts (managed from Options → Monitoring). See the [hardware monitoring guide](hardware-monitoring.md).
 
 **How to Create a frame:**
 
 1. The first two Frames are created automatically on first run. Look on the top left corner of your screen.
-2. From there, the heart ♥ menu offers *New Frame*, *New Portal Frame*, *New Image Frame* and *New Text Frame*.
+2. From there, the heart ♥ menu offers *New Frame*, *New Portal Frame*, *New Image Frame*, *New Text Frame*, and *New Monitoring Frame*.
 3. Optionally enable *Show 'New Frame' in Desktop Context Menu* (Options → General) and draw a rectangle on the desktop where the frame should go.
 
 **Moving and resizing frames:** frames are locked in place by default. Turn on **Edit Frames Mode** (tray menu, or right-click a frame) to move and resize them, then turn it off again.
@@ -61,6 +81,8 @@ Frames are containers on your desktop that group related shortcuts and files tog
 **Adding Shortcuts:**
 
 - Drag and drop existing desktop shortcuts, folders, or files into any frame. This will generate automatically a shortcut for the target.
+
+A profile keeps one icon per backing file or matching shortcut launch action. Repeated drops, paste, and categorization skip existing items. Shortcuts that use different arguments, working folders, or launch settings are kept separate. To change which frame holds an item, use **Move to...**.
 
   **Supported types**
 
@@ -83,7 +105,9 @@ Frames are containers on your desktop that group related shortcuts and files tog
 
 1. Right-click on any item in a frame
 2. Select "Copy Item" from the context menu
-3. Right-click on any other frame and select "Paste Item"
+3. Switch to the destination profile, then right-click a frame and select "Paste Item"
+
+Pasting an item already present in the current profile is skipped.
 
 ---
 
@@ -103,12 +127,13 @@ This will show the Customize frame window.
 - **Focus Hotkey**: a key combination that brings this frame to the front
 - **Custom Launch Effect**: Customize the effect on icon click. See Launch Effects below
 - **Border Color**: Customize the frame border appearance
-- **Border Thickness**: Adjust border width (1-5 pixels)
+- **Border Thickness**: Adjust border width (0–5 pixels; 0 removes the border)
 
 **Title**
 
 - **Title Text Color**: Change frame title color
 - **Title Bar Color**: Colour the title bar independently of the frame body
+- **Title bar mode**: **Show**, **Show on hover**, or **Hide**, available for Data, Portal, Image, Text, and Monitoring frames. Hover shows the header over the contents without moving or resizing them. Hide removes the title bar and its buttons, while preserving the configured border. Set **Frame Border Thickness** to **0** for a frameless look. You can also change the mode directly from the frame's right-click menu → **Title bar mode**.
 - **Title Text Size**: Small, Medium, or Large
 - **Bold Title Text**: Make frame titles bold
 
@@ -252,11 +277,25 @@ Enable Auto-Organize · Show execution toast notifications · Arrange Now · Arr
 
 ### Text Frames Tab
 
-Add and remove Text frames. Editing (template, font, colour, draw mode, refresh, opacity) happens in the shared Customize dialog — open it from this tab's *Customize...* button, or right-click the Text frame in Edit Frames Mode → *Customize...*.
+Add and remove Text frames. Editing (frame name, template, font, colour, draw mode, refresh, opacity, border, and title bar mode) happens in the shared Customize dialog — open it from this tab's *Customize...* button, or right-click the Text frame in Edit Frames Mode → *Customize...*. Change **Frame name (shown in Options)** and click **Apply** or **Save** to rename a text frame. Its **Rename Frame** menu command also opens this dialog.
+
+Existing text frames default to **Hide** with no border; other frame types default to **Show**. Text frames using **Show** or **Show on hover** accept mouse input so their headers can be used. Hidden text frames remain click-through outside Edit Frames Mode; enable that mode or use **Options → Text Frames → Customize…** to restore a header. Border settings apply in either mode, and text frames size themselves to include a shown header and the configured border. Right-clicking the contents of other frame types still opens their menu when the header is hidden. Renaming temporarily shows the header's inline editor, then restores the chosen mode.
 
 ### Look Deeper Tab
 
 Enable logging · Open Log · log level and per-category switches.
+
+### Plugins/Features Tab
+
+Enable optional features here. Enabling loads a feature immediately and adds its own page to Options. Disabling takes effect after restarting DesktopPossible; the feature keeps running until then. Its settings and frames are preserved. New installations leave Monitoring unloaded; upgrading with existing monitors keeps it enabled. See [Plugins and features](plugins.md).
+
+### Monitoring Tab
+
+Use **Monitors** to manage shared readings and their 1–3600 second update intervals; **Frames** to name and arrange monitoring frames in the current profile; **Alerts** for thermal, usage, and no-data rules plus Pushbullet; and **Advanced** for sensor status and elevated permissions. The frame editor combines layout, monitor selection, visualization, scales, and display ordering. Editors have explicit Save buttons. See [Hardware monitoring](hardware-monitoring.md) for the full workflow, history retention, and troubleshooting.
+
+In **Advanced**, changing sensor permissions immediately refreshes your enabled monitors. **Always start elevated (sensor helper only)** uses one-time Windows approval to remember sensor elevation for later launches, including Start with Windows, while the main app keeps normal permissions. Uncheck it to remove the saved elevation task.
+
+In the monitoring frame editor, **Show health status and ranges** is an optional checkbox on each display, off by default. It adds colored status text, range bands or history reference lines without requiring alerts. Edit shared thresholds under **Monitors → Edit… → Ranges & status**; individual frames retain their own display choices.
 
 ---
 

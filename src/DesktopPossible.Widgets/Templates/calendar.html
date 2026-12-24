@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calendar</title>
+<style>body{font:16px system-ui;background:#f4f6fa;color:#18243a;margin:18px}header{display:flex;align-items:center;justify-content:space-between;gap:6px}button{border:0;padding:8px 12px;border-radius:8px;background:#dbe5ff;color:#18243a;cursor:pointer}h1{font-size:20px;text-align:center}#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}#days>*{padding:10px 0;border-radius:8px}small{color:#63718b}.today{background:#315ce8;color:white;font-weight:bold}footer{margin-top:16px;text-align:center}</style>
+<header><button aria-label="Previous month" onclick="shift(-1)">←</button><h1 id="month"></h1><button aria-label="Next month" onclick="shift(1)">→</button></header><div id="days"></div><footer><button onclick="date=new Date();render()">Today</button></footer>
+<script>
+let date=new Date(),weekStartsOn=0;
+function shift(n){date=new Date(date.getFullYear(),date.getMonth()+n,1);render()}
+function render(){
+ const y=date.getFullYear(),m=date.getMonth(),today=new Date(),days=document.querySelector('#days');
+ document.querySelector('#month').textContent=date.toLocaleDateString(undefined,{month:'long',year:'numeric'});days.replaceChildren();
+ for(let n=0;n<7;n++){let e=document.createElement('small');e.textContent=new Date(2024,0,7+n+weekStartsOn).toLocaleDateString(undefined,{weekday:'short'});days.append(e)}
+ for(let n=0;n<(new Date(y,m,1).getDay()-weekStartsOn+7)%7;n++)days.append(document.createElement('span'));
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){let e=document.createElement('div');e.textContent=d;if(y===today.getFullYear()&&m===today.getMonth()&&d===today.getDate())e.className='today';days.append(e)}
+}
+window.desktopWidget={mount(options){weekStartsOn=options.weekStartsOn===1?1:0;document.querySelector('footer').hidden=options.showToday===false;render()}};
+render();setInterval(render,60000);
+</script></html>
