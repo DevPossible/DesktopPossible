@@ -19,6 +19,9 @@
 .PARAMETER SkipTests
     Skip building and running tests before release.
 
+.PARAMETER Yes
+    Skip the confirmation prompt (non-interactive use).
+
 .PARAMETER DryRun
     Show what would be done without making changes.
 
@@ -37,6 +40,7 @@
 
 param(
     [switch]$SkipTests,
+    [switch]$Yes,
     [switch]$DryRun
 )
 
@@ -180,7 +184,7 @@ if ($lastTag) {
 }
 
 # Confirm
-if (-not $DryRun) {
+if (-not $DryRun -and -not $Yes) {
     Write-Host "`nProceed with release? (Y/n): " -NoNewline -ForegroundColor Yellow
     $response = Read-Host
     if ($response -and $response -notmatch '^[Yy]$') {
