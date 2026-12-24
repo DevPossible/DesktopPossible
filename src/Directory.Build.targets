@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    Plugins resolve the Windows SDK projection (Microsoft.Windows.SDK.NET, WinRT.Runtime) from
+    the host, which always carries it. Without this every plugin ships its own 25 MB copy.
+    Removing the assets here also keeps them out of the plugin's deps.json, which must not list
+    files that are absent.
+  -->
+  <Target Name="UseHostWindowsSdkProjection" AfterTargets="ResolveRuntimePackAssets" Condition="'$(EnableDynamicLoading)' == 'true'">
+    <ItemGroup>
+      <RuntimePackAsset Remove="@(RuntimePackAsset)" Condition="'%(Filename)' == 'Microsoft.Windows.SDK.NET' Or '%(Filename)' == 'WinRT.Runtime'" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.Windows.SDK.NET' Or '%(Filename)' == 'WinRT.Runtime'" />
+    </ItemGroup>
+  </Target>
+</Project>

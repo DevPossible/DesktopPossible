@@ -95,6 +95,33 @@ public class FrameTitleBarTests
     });
 
     [Theory]
+    [InlineData(FrameTitleBarMode.Show)] [InlineData(FrameTitleBarMode.ShowOnHover)] [InlineData(FrameTitleBarMode.Hide)]
+    public Task RolledUpFrameShowsItsTitleInsteadOfCutOffContent(FrameTitleBarMode mode) => OnSta(() =>
+    {
+        var title = new Border { Height = 28 }; var content = new Border();
+        var dock = new DockPanel(); DockPanel.SetDock(title, Dock.Top); dock.Children.Add(title); dock.Children.Add(content);
+        var window = new Window { Width = 200, Content = dock };
+        void Layout(double height) { dock.Measure(new Size(200, height)); dock.Arrange(new Rect(0, 0, 200, height)); dock.UpdateLayout(); }
+        void ShouldShowOnlyTheTitle()
+        {
+            Layout(28);
+            title.Visibility.ShouldBe(Visibility.Visible); title.Opacity.ShouldBe(1); title.IsHitTestVisible.ShouldBeTrue();
+            content.RenderSize.Height.ShouldBe(0);
+        }
+        try
+        {
+            FrameTitleBar.Attach(window, title, mode);
+            FrameTitleBar.SetRolled(window, true); ShouldShowOnlyTheTitle();
+            FrameTitleBar.SetMode(window, FrameTitleBarMode.Show); FrameTitleBar.SetMode(window, mode); ShouldShowOnlyTheTitle();
+            FrameTitleBar.SetRolled(window, false); Layout(140);
+            title.Visibility.ShouldBe(mode == FrameTitleBarMode.Hide ? Visibility.Collapsed : Visibility.Visible);
+            title.Opacity.ShouldBe(mode == FrameTitleBarMode.Show ? 1 : 0);
+            content.RenderSize.Height.ShouldBe(mode == FrameTitleBarMode.Show ? 112 : 140);
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
     [InlineData(false, 0)] [InlineData(true, 0)] [InlineData(false, 3)] [InlineData(true, 3)]
     public Task TextFrameEditModeHonorsConfiguredBorderAndTitle(bool editing, int thickness) => OnSta(() =>
     {

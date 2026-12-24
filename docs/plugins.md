@@ -17,7 +17,7 @@ If a feature fails to load, Plugins/Features shows the failure. Other valid feat
 
 The host contract is `IAppFeature` in `src/DesktopPossible/AppFeature.cs`. Plugins target the same Windows/.NET framework as the host, implement this interface, and reference the host project with `Private="false"`. The host must **not** reference the plugin project or its optional dependencies. Use `EnableDynamicLoading=true` in the plugin project and publish its dependencies with the plugin.
 
-Place each package in its own directory under `Plugins` beside `DesktopPossible.exe`. A package contains `plugin.json`, its entry assembly, `.deps.json`, managed dependencies and native runtime files. Example:
+Place each package in its own directory under `Plugins` beside `DesktopPossible.exe`. A package contains `plugin.json`, its entry assembly, `.deps.json`, managed dependencies and native runtime files. Example: The Windows SDK projection (`Microsoft.Windows.SDK.NET`, `WinRT.Runtime`) is the exception: the host provides it, and `src/Directory.Build.targets` keeps it out of plugin packages.
 
 ```json
 {
