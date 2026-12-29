@@ -12,6 +12,8 @@ release history is preserved in
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-29
+
 ### Fixed
 
 - Desktop shortcuts that launch exactly the same thing as a framed icon (such as an installer's
