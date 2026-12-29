@@ -45,14 +45,24 @@ namespace Desktop_Frames
             }
         }
 
-        public static bool Contains(IEnumerable<dynamic> frames, JObject candidate, string profileDir)
+        public static bool Contains(IEnumerable<dynamic> frames, JObject candidate, string profileDir) =>
+            Find(frames, candidate, profileDir) != null;
+
+        /// <summary>The framed item that <paramref name="candidate"/> duplicates: same file first, else same launch action.</summary>
+        public static (object Frame, JObject Item)? Find(IEnumerable<dynamic> frames, JObject candidate, string profileDir)
         {
             string? path = GetBackingPath(candidate, profileDir);
-            if (path == null) return false;
+            if (path == null) return null;
+            var entries = frames.SelectMany(f => ItemLists((object)f)
+                .SelectMany(l => l.Items.OfType<JObject>().Select(i => (Frame: (object)f, Item: i)))).ToList();
+            foreach (var entry in entries)
+                if (string.Equals(GetBackingPath(entry.Item, profileDir), path, StringComparison.Ordinal)) return entry;
+
             string? identity = GetIdentity(candidate, profileDir);
-            return frames.SelectMany(f => ItemLists((object)f).SelectMany(l => l.Items.OfType<JObject>()))
-                .Any(i => string.Equals(GetBackingPath(i, profileDir), path, StringComparison.Ordinal) ||
-                    (identity != null && string.Equals(GetIdentity(i, profileDir), identity, StringComparison.Ordinal)));
+            if (identity == null) return null;
+            foreach (var entry in entries)
+                if (string.Equals(GetIdentity(entry.Item, profileDir), identity, StringComparison.Ordinal)) return entry;
+            return null;
         }
 
         /// <summary>Removes redundant entries only; never moves or deletes backing files.</summary>

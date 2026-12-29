@@ -82,7 +82,7 @@ Frames are containers on your desktop that group related shortcuts and files tog
 
 - Drag and drop existing desktop shortcuts, folders, or files into any frame. This will generate automatically a shortcut for the target.
 
-A profile keeps one icon per backing file or matching shortcut launch action. Repeated drops, paste, and categorization skip existing items. Shortcuts that use different arguments, working folders, or launch settings are kept separate. To change which frame holds an item, use **Move to...**.
+A profile keeps one icon per backing file or matching shortcut launch action. Paste and categorization skip existing items. With *Keep framed items on the Desktop* on, desktop shortcuts that match a framed icon are hidden along with it; they reappear when you remove the item from its frame or quit. Dropping a match from File Explorer moves the framed icon to the frame you dropped on. If the framed icon cannot move (its frame is locked, you held `Ctrl`, or *Keep framed items on the Desktop* is off), a message tells you which frame holds it. Shortcuts that use different arguments, working folders, or launch settings are kept separate. To change which frame holds an item, use **Move to...**.
 
   **Supported types**
 

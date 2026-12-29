@@ -145,4 +145,20 @@ public class IconParkingTests
         IconParking.IsParked((5938, 1774)).ShouldBeFalse();
         IconParking.IsParked((30000, 10)).ShouldBeFalse();
     }
+
+    [Fact]
+    public void DesktopShortcutsLaunchingTheSameAsAFramedItem_AreHiddenAndReturnWhenItIsUnframed()
+    {
+        const string Dup = @"C:\Users\Public\Desktop\a.lnk", Other = @"C:\Users\Public\Desktop\c.lnk", Broken = @"C:\Users\Public\Desktop\d.lnk";
+        string? Identity(string p) => p == Broken ? null : p == Other ? "other" : "app";
+        var launches = new HashSet<string> { "app" };
+
+        // Only the matching shortcut: not the framed file itself, a document, another app or an unreadable link.
+        IconParking.Duplicates(new[] { A, B, Dup, Other, Broken }, Set(A), launches, Identity).ShouldBe(new[] { Dup });
+        IconParking.Duplicates(new[] { A, Dup }, Set(), new HashSet<string>(), Identity).ShouldBeEmpty();
+
+        var hidden = IconParking.Compute(Set(A, Dup), Map((Dup, 40, 50)), Map(), Exists);
+        hidden.Park.ShouldBe(new[] { Dup });
+        IconParking.Compute(Set(), Map((Dup, Parked.X, Parked.Y)), hidden.State, Exists).Restore.ShouldBe(new[] { (Dup, 40, 50) });
+    }
 }

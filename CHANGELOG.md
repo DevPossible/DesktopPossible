@@ -12,6 +12,14 @@ release history is preserved in
 
 ## [Unreleased]
 
+### Fixed
+
+- Desktop shortcuts that launch exactly the same thing as a framed icon (such as an installer's
+  all-users shortcut beside your own) are now hidden along with it, instead of staying on the
+  desktop where they could not be added to a frame.
+- Dropping a file that is already in another frame moves its icon to the frame you dropped on
+  instead of doing nothing. When it cannot move, a message says which frame holds it.
+
 ## [1.5.1] - 2026-12-24
 
 ### Changed
