@@ -159,7 +159,7 @@ namespace Desktop_Frames
             if (!_running) return;
             try
             {
-                var framed = CollectFramedPaths();
+                var (framed, launches) = CollectFramed();
 
                 // Nothing framed lives on the desktop and nothing is parked: leave Explorer alone
                 // (frames that only hold store-backed items never pay for a COM round trip).
@@ -168,6 +168,9 @@ namespace Desktop_Frames
 
                 var current = DesktopFolderView.GetPositions();
                 if (current == null) return; // Explorer unavailable: the list-view poll retries
+
+                framed.UnionWith(IconParking.Duplicates(current.Keys, framed, launches,
+                    p => FrameItemDeduplicator.GetIdentity(new JObject { ["Filename"] = p }, AppPaths.DataRoot)));
 
                 var plan = IconParking.Compute(framed, current, _saved, p => File.Exists(p) || Directory.Exists(p));
 
@@ -221,25 +224,38 @@ namespace Desktop_Frames
             }
         }
 
-        // Other profiles' framed paths, cached by frames.json write time (reconcile runs often).
-        private static readonly Dictionary<string, (DateTime Stamp, HashSet<string> Paths)> _otherProfiles =
+        // Other profiles' frames, cached by frames.json write time (reconcile runs often).
+        private static readonly Dictionary<string, (DateTime Stamp, ProfileFrameSet Set)> _otherProfiles =
             new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Full path of every item in every frame (all tabs) of EVERY profile. Desktop icons are
+        /// Full path of every item in every frame (all tabs) of EVERY profile, and the launch
+        /// identity of those that are files on the Desktop. Desktop icons are
         /// shared by all profiles and virtual desktops (virtual-desktop automation switches
         /// profiles), so an item framed in an inactive profile must stay hidden too.
         /// </summary>
-        private static HashSet<string> CollectFramedPaths()
+        private static (HashSet<string> Paths, HashSet<string> Launches) CollectFramed()
         {
             var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var launches = new HashSet<string>(StringComparer.Ordinal);
+            string[] desktops = DesktopFolders();
+            void Add(ProfileFrameSet set)
+            {
+                foreach (var (item, full, _) in AllProfileFrames.Items(set))
+                {
+                    paths.Add(full);
+                    // Desktop files only: this runs often, and must not touch items on slow network paths.
+                    if (IconParking.IsOnDesktop(full, desktops) &&
+                        FrameItemDeduplicator.GetIdentity(item, set.Dir) is string launch) launches.Add(launch);
+                }
+            }
             string activeDir = Path.GetFullPath(ProfileManager.CurrentProfileDir);
 
             // Active profile: live in-memory frames (may hold unsaved changes).
             var active = new ProfileFrameSet { Dir = activeDir, IsActive = true, Frames = FrameDataManager.FrameData ?? new List<dynamic>(), Save = () => { } };
-            foreach (var (_, full, _) in AllProfileFrames.Items(active)) paths.Add(full);
+            Add(active);
 
-            if (!Directory.Exists(AllProfileFrames.ProfilesRoot)) return paths;
+            if (!Directory.Exists(AllProfileFrames.ProfilesRoot)) return (paths, launches);
             foreach (string dir in Directory.GetDirectories(AllProfileFrames.ProfilesRoot))
             {
                 if (string.Equals(Path.GetFullPath(dir), activeDir, StringComparison.OrdinalIgnoreCase)) continue;
@@ -256,17 +272,17 @@ namespace Desktop_Frames
                             Dir = Path.GetFullPath(dir), IsActive = false, Save = () => { },
                             Frames = (token as JArray ?? new JArray(token)).OfType<JObject>().Cast<dynamic>().ToList(),
                         };
-                        cached = (stamp, new HashSet<string>(AllProfileFrames.Items(set).Select(i => i.FullPath), StringComparer.OrdinalIgnoreCase));
+                        cached = (stamp, set);
                         _otherProfiles[json] = cached;
                     }
-                    paths.UnionWith(cached.Paths);
+                    Add(cached.Set);
                 }
                 catch (Exception ex)
                 {
                     LogManager.Log(LogManager.LogLevel.Debug, LogManager.LogCategory.General, $"DesktopIconParker: cannot read '{json}': {ex.Message}");
                 }
             }
-            return paths;
+            return (paths, launches);
         }
 
         /// <summary>

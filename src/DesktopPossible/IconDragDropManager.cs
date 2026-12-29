@@ -549,6 +549,47 @@ namespace Desktop_Frames
             return list;
         }
 
+        /// <summary>Every entry for a Filename in a Data frame: main Items and all tabs.</summary>
+        private static List<JObject> ItemEntries(dynamic frame, string itemKey)
+        {
+            var entries = new List<JObject>();
+            foreach (JArray items in AllProfileFrames.ItemArrays(frame))
+                entries.AddRange(items.OfType<JObject>().Where(i => i["Filename"]?.ToString() == itemKey));
+            return entries;
+        }
+
+        /// <summary>
+        /// A file dropped on a Data frame that is already framed, or launches the same thing as a
+        /// framed item. One icon per app: the framed item moves to the target frame (a desktop
+        /// duplicate stays hidden by DesktopIconParker). Items that cannot move stay put, and the
+        /// user is told where they are.
+        /// Returns false when the file duplicates nothing (the caller adds it as a new item).
+        /// </summary>
+        internal static bool HandleDuplicateDrop(string targetId, string droppedFile, bool keepOriginal)
+        {
+            var match = FrameItemDeduplicator.Find(FrameDataManager.FrameData,
+                new JObject { ["Filename"] = droppedFile }, ProfileManager.CurrentProfileDir);
+            if (match == null) return false;
+
+            dynamic source = match.Value.Frame;
+            JObject item = match.Value.Item;
+            string itemKey = item["Filename"].ToString();
+            string sourceId = source.Id?.ToString();
+            string sourceTitle = source.Title?.ToString();
+            string name = item["DisplayName"]?.ToString();
+            if (string.IsNullOrEmpty(name)) name = System.IO.Path.GetFileNameWithoutExtension(itemKey);
+
+            if (sourceId != targetId && SettingsManager.KeepFramedItemsOnDesktop && !keepOriginal &&
+                DesktopIconParker.IsDesktopItem(itemKey) && !Framemanager.IsContentLocked(source))
+            {
+                MoveItemToFrame(sourceId, targetId, itemKey);
+                SmartToast.Show("Icon moved", $"'{name}' was already in '{sourceTitle}' and has moved to this frame.");
+                return true;
+            }
+            SmartToast.Show("Already in a frame", $"'{name}' is already in '{sourceTitle}'.");
+            return true;
+        }
+
         /// <summary>Moves an item entry between two Data frames (data only), persists, refreshes both.</summary>
         private static void MoveItemToFrame(string sourceId, string targetId, string itemKey)
         {
@@ -556,14 +597,14 @@ namespace Desktop_Frames
             dynamic target = Framemanager.GetFrameData().FirstOrDefault(f => f.Id?.ToString() == targetId);
             if (source == null || target == null) return;
 
-            JArray sourceList = ActiveItemList(source, out bool sourceTab0);
+            // Every entry in every tab, including the main/Tab0 mirror: the item may not be on the visible tab.
+            List<JObject> entries = ItemEntries(source, itemKey);
+            if (entries.Count == 0) return;
             JArray targetList = ActiveItemList(target, out bool targetTab0);
-            if (sourceList == null) return;
             if (targetList == null) { targetList = new JArray(); target.Items = targetList; }
 
-            var item = sourceList.OfType<JObject>().FirstOrDefault(i => i["Filename"]?.ToString() == itemKey);
-            if (item == null) return;
-            item.Remove();
+            var item = entries[0];
+            foreach (var entry in entries) entry.Remove();
 
             var moved = (JObject)item.DeepClone();
             moved.Remove("GridCol"); // take a free cell in the target, not the source's
@@ -572,7 +613,6 @@ namespace Desktop_Frames
             targetList.Add(moved);
             Framemanager.PlaceItemInFreeGrid(target, targetList, moved);
 
-            if (sourceTab0) Framemanager.SynchronizeTab0Content(sourceId, "tab0", "remove");
             if (targetTab0) Framemanager.SynchronizeTab0Content(targetId, "tab0", "add");
             FrameDataManager.SaveFrameData();
 

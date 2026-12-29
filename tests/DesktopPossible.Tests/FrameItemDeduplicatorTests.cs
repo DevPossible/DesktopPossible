@@ -201,4 +201,27 @@ public class FrameItemDeduplicatorTests
         FrameItemDeduplicator.RemoveDuplicates(new[] { data, portal }, Identity).ShouldBeEmpty();
         new JArray(data, portal).ToString().ShouldBe(before);
     }
+
+    [Fact]
+    public void Find_PrefersTheSameFileOverAnotherItemWithTheSameLaunch()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "dp-find-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string a = Path.Combine(dir, "a.url"), b = Path.Combine(dir, "b.url"), c = Path.Combine(dir, "c.url");
+            foreach (string file in new[] { a, b, c }) File.WriteAllText(file, "[InternetShortcut]\nURL=https://example.com/one");
+            var first = Frame(Item(a));
+            var second = Frame(Item(b));
+
+            var sameFile = FrameItemDeduplicator.Find(new[] { first, second }, Item(b), Profile);
+            sameFile!.Value.Frame.ShouldBeSameAs(second);
+            sameFile.Value.Item["Filename"]!.ToString().ShouldBe(b);
+
+            var sameLaunch = FrameItemDeduplicator.Find(new[] { first, second }, Item(c), Profile);
+            sameLaunch!.Value.Frame.ShouldBeSameAs(first);
+            FrameItemDeduplicator.Find(new[] { first, second }, Item("other.txt"), Profile).ShouldBeNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }

@@ -7664,8 +7664,7 @@ namespace Desktop_Frames
                             if (frame.ItemsType?.ToString() == "Data")
                             {
                                 if ((!IconDragDropManager.IsOleDragInProgress || dropIsCopy) &&
-                                    FrameItemDeduplicator.Contains(FrameDataManager.FrameData,
-                                        new JObject { ["Filename"] = droppedFile }, ProfileManager.CurrentProfileDir))
+                                    IconDragDropManager.HandleDuplicateDrop(frame.Id?.ToString(), droppedFile, dropIsCopy))
                                 {
                                     e.Effects = DragDropEffects.None;
                                     continue;
@@ -8004,6 +8003,8 @@ namespace Desktop_Frames
                             MessageBoxesManager.ShowOKOnlyMessageBoxForm($"Failed to add {droppedFile}: {ex.Message}", "Error");
                         }
                     }
+
+                    PendingExternalDropCell = null; // unused when nothing was placed; must not leak into the next add
 
                     // --- NEW: Visual Feedback for Portal Frames ---
                     if (frame.ItemsType?.ToString() == "Portal" && portalCopiedCount > 0)
